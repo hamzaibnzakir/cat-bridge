@@ -74,6 +74,7 @@ flowchart LR
 - The firewall rule **Dynamic Island Cat Bridge** allows TCP 47800 only from those Tailscale ranges.
 - Tailscale encrypts all traffic between devices with **WireGuard**, and only devices signed in to your tailnet can connect. That's why the bridge itself speaks plain HTTP: it never leaves the encrypted tunnel.
 - Every `/api/` request must carry the **pairing key**, a long random secret, in the `X-Cat-Key` header (or `?k=`). It's compared in constant time. **New key** in Cat Center replaces it and unpairs every phone.
+- **Controlling the iPhone** uses a bonded, encrypted Bluetooth LE link that you pair yourself in the iPhone's settings, so only a phone you paired can receive input. It only works within Bluetooth range, and the phone's screen comes over the same paired Tailscale bridge as everything else.
 - **Screen viewing** uses the same paired, Tailscale-only connection. The laptop always shows a purple dot while it's being watched, and Cat Center can turn it off.
 - Uploads are capped at 4 GB, and file names are cleaned so nothing can be written outside `Downloads\Cat Bridge`.
 
@@ -149,6 +150,33 @@ Please report vulnerabilities privately; see [SECURITY.md](../SECURITY.md).
 
 ### Push (web)
 `GET /api/push/key`, `POST /api/push/subscribe`, `POST /api/push/test`: Web Push for browsers (an older web version of the app; the native app uses Bark).
+
+### The iPhone's screen: `GET /api/phone/screen` (WebSocket)
+The iPhone's broadcast extension pushes its screen here (Control from laptop).
+
+| Direction | Message | Meaning |
+|---|---|---|
+| phone → laptop | `size <W> <H> <scale>` | The screen in pixels (natural orientation) and pixels per point. Must come before frames |
+| phone → laptop | `orient <n>` | CGImagePropertyOrientation of the frames that follow (1 upright, 3 upside down, 6 and 8 sideways) |
+| phone → laptop | *binary* | One JPEG frame (at most 8 MB; the extension sends about 1280 px on the long side) |
+| laptop → phone | `ok` | Frame received. The extension sends nothing new until then, so a slow link drops frames instead of building a queue |
+| phone → laptop | `bye` | Sharing stopped |
+
+**Controlling the phone** doesn't go through the bridge. The laptop publishes a Bluetooth LE **HID over GATT** service (0x1812) with four input reports:
+
+| Report | What it is |
+|---|---|
+| 1 | Keyboard: modifiers, reserved byte, 6 keys |
+| 2 | Relative mouse: buttons, dx, dy, wheel |
+| 3 | Absolute pointer: buttons, x and y as 0–32767 |
+| 4 | Consumer keys, one bit each: keyboard toggle (Eject), Siri (Voice Command), Home (Menu), Spotlight (AC Search), volume up and down, play/pause, mute |
+
+- All characteristics need an encrypted, bonded link.
+- iOS's measured behaviour, from [phoneuse](https://github.com/lxe/phoneuse):
+  - Button presses only count on absolute reports.
+  - An absolute move while pressed ends the touch after about 90 ms, so a drag is an absolute press, then relative motion sized from a measured table, then an absolute release.
+  - The wheel is ignored, so scrolling is turned into a slow drag.
+  - An absolute report at the same spot as the last one doesn't move the pointer after relative motion, so it's nudged first.
 
 ### Trackpad and keyboard: `GET /api/input` (WebSocket)
 Upgrade to a WebSocket with the key in `?k=`. The server first sends `hi <NAME> <screen width> <screen height>`. Then send one text command per message:
@@ -266,6 +294,9 @@ Everything is changeable in Cat Center. The file is `%AppData%\DynamicIsland\set
 | `bridgeExtraAddress` | `""` | One more local address to listen on (advanced) |
 | `stayAwakeOnPower` | `false` | *Stay reachable while plugged in* |
 | `screenShare` | `true` | *Let my iPhone see the screen* in the Remote tab |
+| `phoneControl` | `false` | Be a Bluetooth keyboard and mouse for the iPhone (*Control my iPhone*) |
+| `phoneWindowAutoOpen` | `true` | Open the iPhone window when the phone starts sharing its screen |
+| `phoneDragScale` | `1.0` | Swipe distance correction (0.7 shorter, 1.4 longer) |
 | `lostMode` / `lostMessage` | `false` / `""` | Lost mode and its message |
 
 ### Bark (alerts to the iPhone)

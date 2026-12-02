@@ -13,7 +13,7 @@
     <ApplicationIcon>Installer\app.ico</ApplicationIcon>
     <RootNamespace>DynamicIsland</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>2.3.1</Version>
+    <Version>2.4.0</Version>
     <Product>Dynamic Island for Windows</Product>
     <Company>Foluceen</Company>
     <NoWarn>WFAC010;CS9057</NoWarn>

@@ -349,6 +349,47 @@ public sealed partial class CenterWindow
                 Toggle(_s.ScreenShare, v => { _s.ScreenShare = v; _s.Save(); }), "\uE7F4"),
             Pad(Buttons(Button("Restart bridge", () => { _island.RestartBridge(); Go("iphone", true); }), Button("Open Tailscale admin", () => Open("https://login.tailscale.com/admin/machines"))))));
 
+        // control the iPhone from here
+        Add(Caps("Control my iPhone"));
+        var phoneState = T("", 12.5, Dim);
+        var check = T("Checking this PC's Bluetooth…", 12.5, Dim);
+        void ShowPhoneState()
+        {
+            var h = _island.PhoneHid;
+            (phoneState.Text, phoneState.Foreground) = h.State switch
+            {
+                DynamicIsland.Phone.PhoneHid.Status.Connected => ($"Connected to {h.PhoneName}. Open the iPhone window to use it.", Green),
+                DynamicIsland.Phone.PhoneHid.Status.Waiting => ("Waiting for your iPhone: Settings → Bluetooth → tap this PC under Other Devices.", Yellow),
+                DynamicIsland.Phone.PhoneHid.Status.Starting => ("Starting Bluetooth…", Yellow),
+                DynamicIsland.Phone.PhoneHid.Status.Unsupported or DynamicIsland.Phone.PhoneHid.Status.Failed => (h.Problem ?? "Bluetooth isn't working.", Red),
+                _ => ("Off. Turn it on to pair your iPhone.", Dim),
+            };
+        }
+        void OnPhone() => ShowPhoneState();
+        _island.PhoneControlChanged += OnPhone;
+        phoneState.Unloaded += (_, _) => _island.PhoneControlChanged -= OnPhone;
+        ShowPhoneState();
+        _ = DynamicIsland.Phone.PhoneHid.CheckAsync().ContinueWith(t => Dispatcher.BeginInvoke(() =>
+        {
+            check.Text = t.Result.Detail;
+            check.Foreground = t.Result.Ok ? Green : Red;
+        }));
+        Add(Section(
+            Row("Use this PC as my iPhone's mouse and keyboard",
+                "The laptop becomes a Bluetooth keyboard and mouse for your iPhone, so you can tap, swipe, scroll and type on the phone from here. Works within Bluetooth range.",
+                Toggle(_s.PhoneControl, async v => { if (v) await _island.StartPhoneControl(); else await _island.StopPhoneControl(); }), "\uE8EA"),
+            Pad(new StackPanel().Also(sp => { sp.Children.Add(phoneState); sp.Children.Add(check.Also(c => c.Margin = new Thickness(0, 4, 0, 0))); })),
+            Stacked("Set up the iPhone (once)", null, T(
+                "1. Turn the switch above on.\n" +
+                "2. On the iPhone: Settings → Bluetooth → tap this PC (" + Environment.MachineName + ") under Other Devices, and accept the pairing.\n" +
+                "3. Settings → Accessibility → Touch → AssistiveTouch → On. This gives the phone a pointer the laptop can move.\n" +
+                "4. To see the screen here: Cat Bridge app → Laptop → Share screen with laptop.", 12.5, Dim)),
+            Row("Drag distance", "If swipes go too far on your phone, choose Shorter. Too short, choose Longer. It depends on AssistiveTouch's Tracking Speed.",
+                Segmented(new[] { ("0.7", "Shorter"), ("1", "Normal"), ("1.4", "Longer") }, Nearest(_s.PhoneDragScale, 0.7, 1, 1.4), v => _island.SetPhoneDragScale(double.Parse(v, System.Globalization.CultureInfo.InvariantCulture))), "\uE7C9"),
+            Row("Open the iPhone window when the phone shares its screen", null, Toggle(_s.PhoneWindowAutoOpen, v => { _s.PhoneWindowAutoOpen = v; Save(); }), "\uE8A7"),
+            Pad(Buttons(Button("Open the iPhone window", () => _island.OpenPhoneWindow(), primary: true, glyph: "\uE8EA"),
+                        Button("Bluetooth settings", () => Open("ms-settings:bluetooth"))))));
+
         // find my laptop
         Add(Caps("Find my laptop"));
         var lostMsg = Input(_s.LostMessage, v => { _s.LostMessage = v; _s.Save(); }, placeholder: "e.g. Please call 0803 000 0000. Reward if found.");
@@ -573,6 +614,7 @@ public sealed partial class CenterWindow
     }
 
     static string Nearest(int v, params int[] options) => options.OrderBy(o => Math.Abs(o - v)).First().ToString();
+    static string Nearest(double v, params double[] options) => options.OrderBy(o => Math.Abs(o - v)).First().ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     static UIElement Swatches(string[] colors, string selected, Action<string> pick)
     {

@@ -180,6 +180,32 @@ Check you're online and can open github.com. The error shows in Cat Center → G
 
 ---
 
+## Controlling the iPhone from the laptop
+
+**Cat Center says this PC's Bluetooth can't act as a keyboard.**
+The Bluetooth radio doesn't support the *LE peripheral role*. A USB Bluetooth 5 adapter that does (for example an ASUS USB-BT500) fixes this. Generic "CSR" dongles usually don't work.
+
+**The laptop doesn't appear in the iPhone's Bluetooth list.**
+Check that *Use this PC as my iPhone's mouse and keyboard* is on and that Bluetooth is on in Windows. Turn it off and on in Cat Center, then wait 10 seconds on the iPhone's Bluetooth screen.
+
+**Paired, but nothing happens on the phone.**
+- Turn on **AssistiveTouch** (Settings → Accessibility → Touch). Without it, iOS has no pointer to move.
+- Cat Center should say *Connected to (your iPhone)*. If it stays on *Waiting*, open the iPhone's Bluetooth settings and tap the laptop's name to connect.
+- After a Windows update, or after the laptop's Bluetooth is reset, forget the laptop on the iPhone (tap ⓘ → Forget This Device) and pair again.
+
+**Taps land in the wrong place, or swipes go too far.**
+- Taps use exact positions. If they're off, turn screen sharing off and on, so the laptop gets the phone's screen size again.
+- For swipes, change *Drag distance* in Cat Center → iPhone (Shorter or Longer), or set AssistiveTouch *Tracking Speed* to the middle.
+- In landscape, taps may land in the wrong place. This hasn't been tested yet.
+
+**The iPhone window says the screen isn't shared.**
+- Start it from the app: Laptop → **Control from laptop** → **Share screen with laptop**.
+- If iOS says it couldn't reach the laptop, check that Tailscale is on on the iPhone and that the Remote tab works.
+- Screen sharing stops when the phone locks. Start it again after unlocking.
+
+**Some apps are black in the iPhone window.**
+Banking and password apps hide themselves from screen recording. iOS does this, and it can't be changed.
+
 ## Log files
 
 | Log | Where |

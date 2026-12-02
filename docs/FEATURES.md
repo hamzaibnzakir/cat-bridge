@@ -14,12 +14,14 @@ A guide to every feature on the laptop and the iPhone, and how to use it. To ins
 - [Bluetooth batteries and downloads](#bluetooth-batteries-and-downloads)
 - [Server monitors](#server-monitors)
 - [Cat Face sign-in](#cat-face-sign-in)
+- [Control your iPhone from the laptop](#control-your-iphone-from-the-laptop)
 - [Cat Center](#cat-center)
 
 **On the iPhone**
 - [The Laptop tab](#the-laptop-tab)
 - [Unlock with Face ID](#unlock-the-laptop-with-face-id)
 - [Wake the laptop](#wake-the-laptop)
+- [Control from laptop](#control-from-laptop)
 - [The Remote tab: your mini laptop](#the-remote-tab-your-mini-laptop)
 - [Find my laptop](#find-my-laptop)
 - [The Alerts tab](#the-alerts-tab)
@@ -83,6 +85,7 @@ It hides during full-screen games, videos and presentations if you turn on *Hide
 | `Ctrl + Alt + S` | Screenshot to the Shelf |
 | Right-click the island, or the eye button when it's open | Hide it for 10 seconds so you can click what's underneath |
 | `Ctrl + Alt + J` | Hide it for 10 seconds |
+| `Ctrl + Alt + P` | Open the iPhone window (control your iPhone) |
 | `Ctrl + Alt + H` | Hide or show the island (stays hidden until you press it again) |
 | Tray icon | Double-click for Cat Center; right-click for pin, hide, iPhone, face unlock, settings, exit |
 
@@ -191,6 +194,32 @@ Face recognition for the real Windows lock and sign-in screens, using a normal w
 
 **Security:** good against someone sitting at your PC or holding up a photo. A normal webcam can't match Windows Hello's infrared camera: a good video of you turning your head, or a realistic mask, could fool it. Keep a strong password.
 
+## Control your iPhone from the laptop
+
+The laptop becomes a **Bluetooth keyboard and mouse** for your iPhone, and the iPhone shares its screen with the laptop, so you can use the phone from your desk in the **iPhone window** (**Ctrl + Alt + P**, or the tray menu). Set-up: [SETUP step 16](SETUP.md#16-control-your-iphone-from-the-laptop-optional).
+
+| On the laptop | On the iPhone |
+|---|---|
+| Move the mouse over the phone | The AssistiveTouch pointer follows |
+| Click | Tap that spot |
+| Click and drag | Swipe (scroll lists, move between pages, pull down to refresh) |
+| Mouse wheel | Scroll, as a slow swipe that doesn't fling |
+| Right-click | Long press (context menus, rearranging icons) |
+| Type | Types on the phone. Ctrl and the Windows key are ⌘, so Ctrl + C, Ctrl + V and Ctrl + A work |
+
+**Buttons under the phone:**
+- **Home**, **App switcher**, **Notifications** and **Control Center**
+- **Spotlight**, **Siri**, and show or hide the **on-screen keyboard**
+- **Type the laptop's clipboard** on the phone
+- **Volume** and **Play/Pause**
+
+**Good to know**
+- **How it works:** the laptop publishes a standard Bluetooth LE keyboard-and-mouse service (HID over GATT), so the iPhone needs no special app to be controlled. AssistiveTouch makes iOS show a pointer the laptop can place on an exact spot.
+- **Range:** control works while the phone is within Bluetooth range (about 10 m). Seeing the screen works anywhere over Tailscale.
+- **Bluetooth support:** the laptop's Bluetooth must support the "LE peripheral role". Cat Center checks this for you. Most built-in Intel Bluetooth does; some old USB dongles don't.
+- **Screen sharing on the iPhone:** it uses the iPhone's own screen broadcast, the same feature screen-recording apps use. iOS shows a red pill while it's on, and it stops when the phone locks. Apps that hide their content from recordings (banking, passwords) show black.
+- **Drag distance:** if swipes go too far or not far enough, change *Drag distance* in Cat Center → iPhone. It depends on the phone's AssistiveTouch *Tracking Speed*.
+
 ## Cat Center
 
 The settings app. Open it with **Ctrl + Alt + C**, by double-clicking the tray icon, or from the island's Apps page. Every setting is here, so you never have to edit a file.
@@ -200,7 +229,7 @@ The settings app. Open it with **Ctrl + Alt + C**, by double-clicking the tray i
 | **Home** | Laptop, iPhone and Bluetooth batteries; recent notifications; Cat Bridge status; open apps; quick actions |
 | **Apps and taskbar** | Hide the taskbar, dock previews, pinned apps |
 | **Notifications** | Notification access, banner position and duration, which banners show, lock-screen summary |
-| **iPhone** | Tailscale address, port, firewall, pairing QR code, *Stay reachable*, *Let my iPhone see the screen*, Find my laptop (location, lost mode, alarm test), Bark set-up and encryption, unlock requests |
+| **iPhone** | Tailscale address, port, firewall, pairing QR code, *Stay reachable*, *Let my iPhone see the screen*, *Control my iPhone*, Find my laptop (location, lost mode, alarm test), Bark set-up and encryption, unlock requests |
 | **Focus** | Pomodoro length, silence banners, follow the iPhone's Focus, the Focus shortcut names, stats |
 | **Island** | Widgets and their order, accent colour, lyrics, pop-ups, timings, gestures |
 | **Desktop cat** | On or off, colour, stretch reminders |
@@ -251,6 +280,12 @@ It works while you're signed in and the PC is locked. After a restart, sign in o
 ## Wake the laptop
 
 **Wake laptop** turns the laptop's screen on over Tailscale. If the laptop is asleep and you're on the same Wi-Fi, it also sends a Wake-on-LAN packet. Keep the laptop reachable with *Stay reachable while plugged in*. See [SETUP step 12](SETUP.md#12-waking-the-laptop-and-keeping-it-reachable-optional).
+
+## Control from laptop
+
+The **Control from laptop** tile on the Laptop tab sets up the reverse of the Remote tab: using this iPhone from the laptop.
+- **Share screen with laptop** starts the iPhone's screen broadcast to the laptop. iOS asks you to confirm and counts down from 3. You can also start it from Control Center: hold **Screen Recording** and choose **Cat Bridge**.
+- A four-step guide for the one-time set-up: turn it on in Cat Center, pair the laptop in Bluetooth settings, turn on AssistiveTouch, then share the screen.
 
 ## The Remote tab: your mini laptop
 

@@ -1,0 +1,108 @@
+import SwiftUI
+import ReplayKit
+
+/// Control this iPhone from the laptop: the laptop is a Bluetooth keyboard and mouse for the phone, and the phone
+/// shares its screen so you can see what you're doing in the laptop's iPhone window.
+struct PhoneControlView: View {
+    @State private var sharing = UIScreen.main.isCaptured
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                CardBox {
+                    HStack(spacing: 12) {
+                        Image(systemName: sharing ? "record.circle.fill" : "rectangle.on.rectangle")
+                            .font(.system(size: 22, weight: .semibold))
+                            .foregroundStyle(sharing ? Theme.red : Theme.purple)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(sharing ? "Sharing your screen" : "Share your screen with the laptop")
+                                .font(.system(size: 17, weight: .bold, design: .rounded))
+                            Text(sharing ? "Your laptop shows this iPhone in its iPhone window. Tap the red status pill or come back here to stop."
+                                         : "The laptop shows this iPhone in a window, so you can see what you tap. Works anywhere over Tailscale.")
+                                .font(.system(size: 13, design: .rounded)).foregroundStyle(Theme.dim)
+                        }
+                    }
+                    ZStack {
+                        Text(sharing ? "Stop sharing" : "Share screen with laptop")
+                            .font(.system(size: 16, weight: .semibold, design: .rounded))
+                            .foregroundStyle(sharing ? .white : Theme.onAccent)
+                            .frame(maxWidth: .infinity).frame(height: 50)
+                            .background(sharing ? Theme.cardHi : Theme.accent, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .allowsHitTesting(false)
+                        // iOS only starts a broadcast from its own picker button, so it sits invisibly on top
+                        BroadcastPicker().frame(height: 50).opacity(0.02)
+                    }
+                    Text("iOS asks you to confirm, then counts down 3 seconds. You can also start it from Control Center: hold Screen Recording and choose Cat Bridge.")
+                        .font(.system(size: 12, design: .rounded)).foregroundStyle(Theme.faint)
+                }
+
+                Text("SET UP ONCE").font(.system(size: 12, weight: .semibold, design: .rounded)).foregroundStyle(Theme.dim).padding(.leading, 4).padding(.top, 6)
+                step(1, "Turn it on on the laptop", "Cat Center → iPhone → Control my iPhone → Use this PC as my iPhone's mouse and keyboard.", icon: "laptopcomputer")
+                step(2, "Pair the laptop's Bluetooth", "Settings → Bluetooth → under Other Devices, tap your laptop's name and accept. It shows up like a keyboard.", icon: "dot.radiowaves.left.and.right",
+                     link: ("Open Settings", URL(string: UIApplication.openSettingsURLString)!))
+                step(3, "Turn on AssistiveTouch", "Settings → Accessibility → Touch → AssistiveTouch → On. This gives the phone a pointer the laptop can move. You can hide the floating button: set Idle Opacity to 15%.", icon: "hand.point.up.left")
+                step(4, "Share your screen", "Use the button above whenever you want to see the phone on the laptop.", icon: "rectangle.on.rectangle")
+
+                CardBox {
+                    Label("Good to know", systemImage: "info.circle").font(.system(size: 15, weight: .semibold, design: .rounded))
+                    VStack(alignment: .leading, spacing: 6) {
+                        bullet("Control works while the phone is within Bluetooth range of the laptop (about 10 m). Seeing the screen works anywhere.")
+                        bullet("Click to tap, drag to swipe, the mouse wheel scrolls, right-click is a long press. Typing on the laptop types on the phone.")
+                        bullet("Banking and password screens may show black: iOS hides them from screen sharing.")
+                        bullet("Sharing stops if you lock the phone. iOS shows a red pill while it's on.")
+                    }
+                }
+            }
+            .padding(16)
+        }
+        .background(Theme.bg)
+        .navigationTitle("Control from laptop")
+        .navigationBarTitleDisplayMode(.inline)
+        .onReceive(NotificationCenter.default.publisher(for: UIScreen.capturedDidChangeNotification)) { _ in
+            sharing = UIScreen.main.isCaptured
+        }
+    }
+
+    private func step(_ n: Int, _ title: String, _ text: String, icon: String, link: (String, URL)? = nil) -> some View {
+        CardBox {
+            HStack(alignment: .top, spacing: 12) {
+                Text("\(n)").font(.system(size: 14, weight: .bold, design: .rounded)).foregroundStyle(Theme.onAccent)
+                    .frame(width: 26, height: 26).background(Theme.accent, in: Circle())
+                VStack(alignment: .leading, spacing: 4) {
+                    Label(title, systemImage: icon).font(.system(size: 15, weight: .semibold, design: .rounded))
+                    Text(text).font(.system(size: 13, design: .rounded)).foregroundStyle(Theme.dim).fixedSize(horizontal: false, vertical: true)
+                    if let link {
+                        Link(link.0, destination: link.1).font(.system(size: 13, weight: .semibold, design: .rounded)).padding(.top, 2)
+                    }
+                }
+            }
+        }
+    }
+
+    private func bullet(_ s: String) -> some View {
+        HStack(alignment: .top, spacing: 8) {
+            Text("•").foregroundStyle(Theme.accent)
+            Text(s).font(.system(size: 13, design: .rounded)).foregroundStyle(Theme.dim).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
+/// The system's broadcast picker, preset to Cat Bridge's screen-sharing extension. Its own button fills the frame.
+struct BroadcastPicker: UIViewRepresentable {
+    static let extensionID = "app.catbridge.phone.broadcast"
+
+    func makeUIView(context: Context) -> RPSystemBroadcastPickerView {
+        let v = RPSystemBroadcastPickerView(frame: .zero)
+        v.preferredExtension = Self.extensionID
+        v.showsMicrophoneButton = false
+        return v
+    }
+
+    func updateUIView(_ v: RPSystemBroadcastPickerView, context: Context) {
+        // stretch the inner button over the whole area so a tap anywhere on our styled button opens the picker
+        for case let b as UIButton in v.subviews {
+            b.frame = v.bounds
+            b.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        }
+    }
+}

@@ -58,6 +58,13 @@ public sealed class AppSettings
     /// <summary>Let the paired iPhone see this laptop's screen in its Remote tab. The island shows a purple dot while it's watching.</summary>
     public bool ScreenShare { get; set; } = true;
 
+    /// <summary>Be a Bluetooth keyboard and mouse for the iPhone (Control my iPhone). Turned on from Cat Center.</summary>
+    public bool PhoneControl { get; set; } = false;
+    /// <summary>Open the iPhone window when the phone starts sharing its screen.</summary>
+    public bool PhoneWindowAutoOpen { get; set; } = true;
+    /// <summary>Corrects drag distance for the phone's AssistiveTouch Tracking Speed (drags too long: lower).</summary>
+    public double PhoneDragScale { get; set; } = 1.0;
+
     // ── focus (both devices) ──
     /// <summary>Hold banners and pop-ups during focus (they wait in Alerts).</summary>
     public bool FocusSilence { get; set; } = true;

@@ -18,6 +18,7 @@ This guide takes you from nothing to everything working, one step at a time. It 
 13. [Let the island replace the taskbar](#13-let-the-island-replace-the-taskbar-optional)
 14. [Updates](#14-updates)
 15. [Checklist](#15-checklist)
+16. [Control your iPhone from the laptop](#16-control-your-iphone-from-the-laptop-optional)
 
 ---
 
@@ -294,3 +295,23 @@ The Start button, Alt + Tab and Win + D all keep working. See [FEATURES.md → T
 - [ ] Sideloadly automatic refresh is on
 
 Something not working? See **[TROUBLESHOOTING.md](TROUBLESHOOTING.md)**.
+
+---
+
+## 16. Control your iPhone from the laptop (optional)
+
+Use the phone from the laptop with the mouse and keyboard, and see its screen in a window. The phone needs to be within Bluetooth range of the laptop (about 10 m).
+
+1. **On the laptop:** Cat Center → **iPhone** → **Control my iPhone** → turn on **Use this PC as my iPhone's mouse and keyboard**.
+   - The line under it should say *This PC's Bluetooth can act as a keyboard and mouse*.
+   - If it says it can't, a USB Bluetooth 5 adapter (for example an ASUS USB-BT500) usually works.
+2. **Pair:** on the iPhone, open Settings → **Bluetooth**. Under *Other Devices*, tap your laptop's name and accept the pairing. It joins as a keyboard. Cat Center then shows *Connected to (your iPhone)*.
+3. **Pointer:** on the iPhone, Settings → Accessibility → Touch → **AssistiveTouch** → On. This makes iOS show a pointer the laptop can move.
+   - Optional: set *Idle Opacity* to 15% so the floating button fades.
+   - Leave *Tracking Speed* in the middle.
+4. **See the screen:** in the Cat Bridge app, Laptop tab → **Control from laptop** → **Share screen with laptop**, and confirm. The iPhone window opens on the laptop by itself.
+   - You can also open it any time with **Ctrl + Alt + P**.
+5. **Try it:** move the mouse over the phone in the window and click an app icon.
+
+If swipes go too far or too short, change **Drag distance** in the same Cat Center section.
+

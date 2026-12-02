@@ -38,6 +38,7 @@ Cat Bridge is two apps that work together.
 - **Remote control:** see the laptop's screen on your phone and use it as the trackpad and keyboard, like a small laptop.
 - **Sharing:** pass files and your clipboard between the two.
 - **Find it:** locate the laptop on a map, ring it or wake it up.
+- **The other way round:** use the iPhone from the laptop with your mouse and keyboard, and see its screen in a window.
 - **Notifications:** see your iPhone's notifications on the laptop.
 
 There's no cloud server and no account, and nothing goes through anyone else's computer. Your laptop and phone talk to each other directly and privately.
@@ -67,6 +68,7 @@ There's no cloud server and no account, and nothing goes through anyone else's c
 |---|---|---|
 | 🔓 | **Unlock the laptop with Face ID** | Tap **Unlock laptop** and look at your phone. The laptop unlocks. |
 | ☀️ | **Wake the laptop** | Turns its screen on from anywhere. If the laptop is asleep and you're on the same Wi-Fi, it sends a Wake-on-LAN signal. |
+| 📲 | **Control your iPhone from the laptop** | The laptop becomes a Bluetooth keyboard and mouse for your iPhone, and the phone shares its screen into an **iPhone window**: click to tap, drag to swipe, scroll, type, plus Home, app switcher, Control Center and more. No extra hardware. |
 | 💻 | **Your mini laptop** | The Remote tab shows the **laptop's screen live** on top: tap to click there, pinch to zoom. Underneath, your iPhone is the **trackpad and keyboard**: move, click, right-click, scroll, drag and type, plus keys for copy, paste, switching apps, volume and play. |
 | 📍 | **Find my laptop** | See it on a map, make it **ring at full volume**, or switch on **lost mode**, which locks it and shows your message on its screen. |
 | 📋 | **Clipboard and files** | Send your clipboard either way, send photos, videos and files to the laptop, and download files from the laptop's shelf. |
@@ -116,6 +118,7 @@ The details are in [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md#security).
 | `Ctrl + Alt + C` | Open Cat Center |
 | `Ctrl + Alt + T` | Copy text from anything on screen |
 | `Ctrl + Alt + S` | Screenshot to the shelf |
+| `Ctrl + Alt + P` | Open the iPhone window (control your iPhone) |
 | `Ctrl + Alt + J` | Hide the island for a few seconds (or right-click it) |
 | `Ctrl + Alt + H` | Hide or show the island |
 
@@ -181,6 +184,7 @@ Issues and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) fi
   - Audio by [NAudio](https://github.com/naudio/NAudio).
   - QR codes by [QRCoder](https://github.com/codebude/QRCoder).
   - Installer by [Inno Setup](https://jrsoftware.org/isinfo.php).
+- **Controlling the iPhone:** the Bluetooth report layout and iOS touch behaviour follow [phoneuse](https://github.com/lxe/phoneuse) (MIT), and the Windows HID-over-GATT set-up follows [windows-ble-hid](https://github.com/abhishek-raj/windows-ble-hid) (MIT).
 - **Inspiration:** the volume mixer, notifications and gestures were inspired by [PILLAR](https://github.com/warpirate/pillar-dynamic-island-for-windows) (MIT).
 
 ## 👤 Author

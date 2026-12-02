@@ -8,6 +8,7 @@ struct HomeView: View {
     @State private var link = ""
     @State private var confirmLock = false
     @State private var showFind = false
+    @State private var showControl = false
     @FocusState private var focused: Bool
 
     private var online: Bool { model.connection == .online }
@@ -37,6 +38,7 @@ struct HomeView: View {
             .background(Theme.bg)
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(isPresented: $showFind) { FindView() }
+            .navigationDestination(isPresented: $showControl) { PhoneControlView() }
             .confirmationDialog("Lock your laptop?", isPresented: $confirmLock, titleVisibility: .visible) {
                 Button("Lock laptop", role: .destructive) { model.act("Laptop locked") { try await $0.lock() } }
             }
@@ -182,6 +184,7 @@ struct HomeView: View {
             ActionTile(icon: "location.fill", label: "Find laptop", tint: Theme.blue) { showFind = true }
             ActionTile(icon: "lock.fill", label: "Lock laptop", tint: Theme.blue) { confirmLock = true }
             ActionTile(icon: "speaker.wave.3.fill", label: "Meow", tint: Theme.accent) { model.act("Meow! The cat is calling") { try await $0.ping() } }
+            ActionTile(icon: "iphone.radiowaves.left.and.right", label: "Control from laptop", tint: Theme.purple) { showControl = true }
         }
     }
 

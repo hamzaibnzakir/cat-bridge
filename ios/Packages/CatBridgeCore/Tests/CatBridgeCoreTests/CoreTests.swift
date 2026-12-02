@@ -118,7 +118,7 @@ final class LiveBridgeTests: XCTestCase {
         XCTAssertEqual(reg.state, "pending")
         do { try await client.unlockApprove(nonce: ch.nonce, signature: Data([1, 2, 3])); XCTFail("should be refused") }
         catch let e as BridgeError { if case .server(let code, _) = e { XCTAssertEqual(code, 403) } else { XCTFail("\(e)") } }
-        for (url, path) in [(client.inputURL, "/api/input"), (client.screenURL, "/api/screen")] {
+        for (url, path) in [(client.inputURL, "/api/input"), (client.screenURL, "/api/screen"), (client.phoneScreenURL, "/api/phone/screen")] {
             let u = try XCTUnwrap(url)
             XCTAssertEqual(u.scheme, "ws")
             XCTAssertEqual(u.path, path)

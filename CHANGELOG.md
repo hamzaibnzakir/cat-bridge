@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.4.0
+- **Control your iPhone from the laptop.** The laptop becomes a Bluetooth keyboard and mouse for the iPhone, with no extra hardware. The iPhone shares its screen into a new **iPhone window** (Ctrl + Alt + P):
+  - Click to tap, drag to swipe, and the wheel scrolls. Right-click is a long press, and typing goes to the phone (Ctrl = ⌘).
+  - Buttons for Home, the app switcher, Notifications, Control Center, Spotlight, Siri, the keyboard, pasting the laptop's clipboard, volume and play.
+- **New on the iPhone:** a *Control from laptop* tile with a set-up guide and a **Share screen with laptop** button. It's also in Control Center under Screen Recording.
+- **Cat Center → iPhone → Control my iPhone:** checks your Bluetooth can do it, pairs, shows the connection, and adjusts drag distance.
+- Credits: phoneuse and windows-ble-hid (both MIT).
+
 ## 2.3.1
 - **Hide the island for a moment** when it's in the way. Right-click it, press **Ctrl + Alt + J**, or use the new eye button when it's open. It disappears for 10 seconds, then comes back only once your pointer has moved away, so it never reappears over what you're clicking. Choose 5 seconds to 1 minute in Cat Center → Island. It's also in the tray menu.
 - A hidden island no longer opens if your pointer passes over the spot where it was.

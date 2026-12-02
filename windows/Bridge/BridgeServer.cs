@@ -78,6 +78,11 @@ public interface IBridgeHost
     string? ScreenStart();
     void ScreenStop();
     IScreenFeed OpenScreen();
+    /// The iPhone started sharing its screen: native (portrait) size in pixels and its point scale.
+    void PhoneScreenStarted(int width, int height, double scale);
+    /// One JPEG of the iPhone screen. Orientation is the CGImagePropertyOrientation the phone reported (1 = upright).
+    void PhoneScreenFrame(byte[] jpeg, int orientation);
+    void PhoneScreenStopped();
     /// False once the person turns screen viewing off; open viewers are then closed.
     bool ScreenAllowed { get; }
     bool SessionLocked { get; }
@@ -367,6 +372,61 @@ public sealed class BridgeServer : IDisposable
         finally { _host.ScreenStop(); }
     }
 
+    /// <summary>
+    /// The iPhone's screen broadcast (ReplayKit upload extension) pushes its screen here. Text from the phone:
+    /// "size W H SCALE" (native portrait pixels and points scale), "orient N" (CGImagePropertyOrientation), "bye".
+    /// Binary messages are JPEG frames. The laptop answers each frame with "ok", which the phone waits for
+    /// before sending the next, so a slow link never queues stale frames.
+    /// </summary>
+    async Task RunPhoneScreenSocket(Req r, NetworkStream s)
+    {
+        using var ws = await AcceptWebSocket(r, s);
+        if (ws == null) return;
+        bool started = false;
+        int orientation = 1;
+        var buf = new byte[64 * 1024];
+        using var msg = new MemoryStream();
+        const int MaxFrame = 8 * 1024 * 1024;
+        try
+        {
+            while (ws.State == System.Net.WebSockets.WebSocketState.Open)
+            {
+                msg.SetLength(0);
+                System.Net.WebSockets.WebSocketReceiveResult res;
+                do
+                {
+                    res = await ws.ReceiveAsync(buf, CancellationToken.None);
+                    if (res.MessageType == System.Net.WebSockets.WebSocketMessageType.Close) goto done;
+                    if (msg.Length + res.Count > MaxFrame) { await ws.CloseOutputAsync(System.Net.WebSockets.WebSocketCloseStatus.MessageTooBig, "frame too big", CancellationToken.None); goto done; }
+                    msg.Write(buf, 0, res.Count);
+                } while (!res.EndOfMessage);
+
+                if (res.MessageType == System.Net.WebSockets.WebSocketMessageType.Text)
+                {
+                    var a = Encoding.UTF8.GetString(msg.GetBuffer(), 0, (int)msg.Length).Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                    if (a.Length == 0) continue;
+                    if (a[0] == "size" && a.Length >= 4 && int.TryParse(a[1], out var w) && int.TryParse(a[2], out var h)
+                        && double.TryParse(a[3], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var sc)
+                        && w > 0 && h > 0 && w <= 10000 && h <= 10000)
+                    {
+                        _host.PhoneScreenStarted(w, h, Math.Clamp(sc, 1, 4));
+                        started = true;
+                    }
+                    else if (a[0] == "orient" && a.Length >= 2 && int.TryParse(a[1], out var o) && o is >= 1 and <= 8) orientation = o;
+                    else if (a[0] == "bye") break;
+                }
+                else if (started && msg.Length > 0)
+                {
+                    _host.PhoneScreenFrame(msg.ToArray(), orientation);
+                    await ws.SendAsync(Encoding.ASCII.GetBytes("ok"), System.Net.WebSockets.WebSocketMessageType.Text, true, CancellationToken.None);
+                }
+            }
+            done:;
+        }
+        catch (Exception ex) when (ex is IOException or System.Net.WebSockets.WebSocketException or ObjectDisposedException) { }
+        finally { if (started) _host.PhoneScreenStopped(); }
+    }
+
     async Task RunInputSocket(Req r, NetworkStream s)
     {
         using var ws = await AcceptWebSocket(r, s);
@@ -438,6 +498,13 @@ public sealed class BridgeServer : IDisposable
         if (r.Method == "GET" && r.Path == "/api/input" && r.Headers.TryGetValue("Upgrade", out var up) && up.Equals("websocket", StringComparison.OrdinalIgnoreCase))
         {
             await RunInputSocket(r, s);
+            return;
+        }
+
+        // the iPhone pushing its own screen (Control my iPhone)
+        if (r.Method == "GET" && r.Path == "/api/phone/screen" && r.Headers.TryGetValue("Upgrade", out var up3) && up3.Equals("websocket", StringComparison.OrdinalIgnoreCase))
+        {
+            await RunPhoneScreenSocket(r, s);
             return;
         }
 
