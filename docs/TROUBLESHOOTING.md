@@ -198,6 +198,9 @@ Check that *Use this PC as my iPhone's mouse and keyboard* is on and that Blueto
 - For swipes, change *Drag distance* in Cat Center → iPhone (Shorter or Longer), or set AssistiveTouch *Tracking Speed* to the middle.
 - In landscape, taps may land in the wrong place. This hasn't been tested yet.
 
+**"The screen-sharing part of Cat Bridge is missing from this install."**
+Sideloadly installed the app without its extensions. In Sideloadly, open **Advanced options**, untick **Remove App Extensions (PlugIns)**, and install the .ipa again. A free Apple ID can create only about 10 App IDs a week, and Cat Bridge needs 3 (the app, *Send to Laptop* and screen sharing). If Sideloadly says none are left, wait until older ones expire after 7 days.
+
 **The iPhone window says the screen isn't shared.**
 - Start it from the app: Laptop → **Control from laptop** → **Share screen with laptop**. Starting from there passes your pairing to the screen sharing; starting from Control Center only works if the app can share its Keychain.
 - The line under the button says what happened: *Connecting…*, *Sharing with (laptop)*, or *Stopped:* and the reason.

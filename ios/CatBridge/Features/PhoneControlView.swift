@@ -36,7 +36,7 @@ struct PhoneControlView: View {
                         BroadcastPicker().frame(height: 50).opacity(0.02)
                     }
                     if BroadcastPicker.extensionID == nil {
-                        Label("The screen-sharing part of Cat Bridge is missing from this install. Install the .ipa again with Sideloadly, and in its advanced options make sure nothing removes app extensions.", systemImage: "exclamationmark.triangle.fill")
+                        Label("The screen-sharing part of Cat Bridge is missing from this install. Install the .ipa again with Sideloadly: open Advanced options and untick \"Remove App Extensions (PlugIns)\". A free Apple ID also needs 3 free App IDs for Cat Bridge; Sideloadly shows how many are left.", systemImage: "exclamationmark.triangle.fill")
                             .font(.system(size: 13, weight: .medium, design: .rounded)).foregroundStyle(Theme.yellow)
                     }
                     if let status {
