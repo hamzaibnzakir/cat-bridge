@@ -22,8 +22,8 @@ public partial class IslandWindow
         if (_quickHidden) return; // pressed again: just restart the countdown
 
         // remember where the pill is now (with room to spare) so it waits for the pointer to leave that spot
-        _quickHideArea = IslandScreenRect();
-        _quickHideArea.Inflate(40, 30);
+        _quickHideArea = IslandScreenRect() ?? Rect.Empty;
+        if (!_quickHideArea.IsEmpty) _quickHideArea.Inflate(40, 30);
         _quickHidden = true;
         _st.ForceCollapse();
         if (_keyboardOn) SetKeyboard(false, restoreFocus: true);
@@ -42,7 +42,8 @@ public partial class IslandWindow
     {
         if (!_quickHidden) { _quickHideTimer?.Stop(); return; }
         if (DateTime.Now < _quickHideUntil) return;
-        if (GetCursorPos(out var c) && _quickHideArea.Contains(new Point(c.X, c.Y))) return; // still working under it
+        if (!_quickHideArea.IsEmpty && GetCursorPos(out var c) && PresentationSource.FromVisual(Island)?.CompositionTarget is { } ct
+            && _quickHideArea.Contains(ct.TransformFromDevice.Transform(new Point(c.X, c.Y)))) return; // still working under it (both in DIPs)
         EndQuickHide();
     }
 
@@ -60,17 +61,6 @@ public partial class IslandWindow
     {
         if (_hidden) ToggleHidden();
         EndQuickHide();
-    }
-
-    Rect IslandScreenRect()
-    {
-        try
-        {
-            var tl = Island.PointToScreen(new Point(0, 0));
-            var br = Island.PointToScreen(new Point(Island.ActualWidth, Island.ActualHeight));
-            return new Rect(tl, br);
-        }
-        catch { return Rect.Empty; }
     }
 
     void QuickHide_Click(object sender, RoutedEventArgs e) { e.Handled = true; HideForAMoment(); }

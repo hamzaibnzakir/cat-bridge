@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.4.1
+- **Fixes the Windows installer.** The 2.3.1 and 2.4.0 installers were missing the app itself (DynamicIsland.exe), so updating or installing failed with "CreateProcess failed; code 2". A build error had been packaged instead of stopping the build. The build now stops at the first failed step and checks the app is there before packaging.
+- Hide-for-a-moment now measures the pointer in the same units as the island, so it reliably waits for the pointer to leave.
+
 ## 2.4.0
 - **Control your iPhone from the laptop.** The laptop becomes a Bluetooth keyboard and mouse for the iPhone, with no extra hardware. The iPhone shares its screen into a new **iPhone window** (Ctrl + Alt + P):
   - Click to tap, drag to swipe, and the wheel scrolls. Right-click is a long press, and typing goes to the phone (Ctrl = ⌘).
