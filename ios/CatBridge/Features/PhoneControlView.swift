@@ -7,6 +7,7 @@ struct PhoneControlView: View {
     @Environment(AppModel.self) private var model
     @State private var sharing = UIScreen.main.isCaptured
     @State private var status: String?
+    @State private var launcher = BroadcastLauncher()
     private let poll = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     var body: some View {
@@ -26,14 +27,17 @@ struct PhoneControlView: View {
                         }
                     }
                     ZStack {
-                        Text(sharing ? "Stop sharing" : "Share screen with laptop")
-                            .font(.system(size: 16, weight: .semibold, design: .rounded))
-                            .foregroundStyle(sharing ? .white : Theme.onAccent)
-                            .frame(maxWidth: .infinity).frame(height: 50)
-                            .background(sharing ? Theme.cardHi : Theme.accent, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                            .allowsHitTesting(false)
-                        // iOS only starts a broadcast from its own picker button, so it sits invisibly on top
-                        BroadcastPicker().frame(height: 50).opacity(0.02)
+                        // iOS's own picker button: it fills this area (taps land on it directly), and our visible
+                        // button below also presses it, so a tap works either way
+                        BroadcastPicker(launcher: launcher).frame(height: 50).opacity(0.02)
+                        Button { launcher.start() } label: {
+                            Text(sharing ? "Stop sharing" : "Share screen with laptop")
+                                .font(.system(size: 16, weight: .semibold, design: .rounded))
+                                .foregroundStyle(sharing ? .white : Theme.onAccent)
+                                .frame(maxWidth: .infinity).frame(height: 50)
+                                .background(sharing ? Theme.cardHi : Theme.accent, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        }
+                        .buttonStyle(PressStyle())
                     }
                     if BroadcastPicker.extensionID == nil {
                         Label("The screen-sharing part of Cat Bridge is missing from this install. Install the .ipa again with Sideloadly: open Advanced options and untick \"Remove App Extensions (PlugIns)\". A free Apple ID also needs 3 free App IDs for Cat Bridge; Sideloadly shows how many are left.", systemImage: "exclamationmark.triangle.fill")
@@ -109,8 +113,35 @@ struct PhoneControlView: View {
     }
 }
 
-/// The system's broadcast picker, preset to Cat Bridge's screen-sharing extension. Its own button fills the frame.
+/// Holds iOS's broadcast picker. Apps can't start a broadcast themselves; only the picker's own button can, so we
+/// keep one in the view and press its button from our styled button.
+final class BroadcastLauncher {
+    let picker: FillingPicker = {
+        let v = FillingPicker(frame: CGRect(x: 0, y: 0, width: 50, height: 50))
+        v.preferredExtension = BroadcastPicker.extensionID
+        v.showsMicrophoneButton = false
+        return v
+    }()
+
+    func start() {
+        for case let b as UIButton in picker.subviews {
+            b.sendActions(for: .touchUpInside)
+            return
+        }
+    }
+}
+
+/// The picker with its inner button stretched over its whole area once it's laid out.
+final class FillingPicker: RPSystemBroadcastPickerView {
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        for case let b as UIButton in subviews { b.frame = bounds }
+    }
+}
+
 struct BroadcastPicker: UIViewRepresentable {
+    let launcher: BroadcastLauncher
+
     /// The screen-sharing extension's real bundle ID, read from inside the app: sideloading tools often change bundle
     /// IDs when they sign (for a free Apple ID), and a picker pointed at the original name then can't find it.
     static let extensionID: String? = {
@@ -125,18 +156,6 @@ struct BroadcastPicker: UIViewRepresentable {
         return nil
     }()
 
-    func makeUIView(context: Context) -> RPSystemBroadcastPickerView {
-        let v = RPSystemBroadcastPickerView(frame: .zero)
-        v.preferredExtension = Self.extensionID
-        v.showsMicrophoneButton = false
-        return v
-    }
-
-    func updateUIView(_ v: RPSystemBroadcastPickerView, context: Context) {
-        // stretch the inner button over the whole area so a tap anywhere on our styled button opens the picker
-        for case let b as UIButton in v.subviews {
-            b.frame = v.bounds
-            b.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        }
-    }
+    func makeUIView(context: Context) -> FillingPicker { launcher.picker }
+    func updateUIView(_ v: FillingPicker, context: Context) { v.setNeedsLayout() }
 }

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.4.4
+- **"Share screen with laptop" works when tapped.** iOS's picker button was sized before it had been laid out, so it ended up with no size and taps never reached it. Now the visible button presses the picker's own button, and the picker fills its area after layout.
+- The missing-extension warning names Sideloadly's "Remove App Extensions (PlugIns)" option.
+
 ## 2.4.3
 - **Swipe left and right on the iPhone** with two fingers on the laptop's touchpad (or a tilting wheel). Sideways swipes start near the far side of the screen, so they're long enough to turn a page.
 - **Screen sharing finds its extension even when sideloading renames the app.** The Share button now looks up the screen-sharing extension inside the app instead of using a fixed name. If the extension is missing from the install, the screen says so.
