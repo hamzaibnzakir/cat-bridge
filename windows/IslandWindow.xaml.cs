@@ -161,6 +161,7 @@ public partial class IslandWindow : Window
 
         Native.RegisterHotKey(_hwnd, 1, Native.MOD_CONTROL | Native.MOD_ALT | Native.MOD_NOREPEAT, 0x20); // Ctrl+Alt+Space
         Native.RegisterHotKey(_hwnd, 2, Native.MOD_CONTROL | Native.MOD_ALT | Native.MOD_NOREPEAT, 0x48); // Ctrl+Alt+H
+        Native.RegisterHotKey(_hwnd, 8, Native.MOD_CONTROL | Native.MOD_ALT | Native.MOD_NOREPEAT, 0x4A); // Ctrl+Alt+J: hide for a moment
         if (_s.HermesEnabled) Native.RegisterHotKey(_hwnd, 3, Native.MOD_CONTROL | Native.MOD_ALT | Native.MOD_NOREPEAT, 0x51); // Ctrl+Alt+Q
         HwndSource.FromHwnd(_hwnd)?.AddHook(WndProc);
         Native.RegisterHotKey(_hwnd, 4, Native.MOD_CONTROL | Native.MOD_ALT | Native.MOD_NOREPEAT, 0x41); // Ctrl+Alt+A: apps
@@ -171,7 +172,7 @@ public partial class IslandWindow : Window
         Native2.AddClipboardFormatListener(_hwnd);
         Closed += (_, _) =>
         {
-            for (int i = 1; i <= 7; i++) Native.UnregisterHotKey(_hwnd, i);
+            for (int i = 1; i <= 8; i++) Native.UnregisterHotKey(_hwnd, i);
             StopDock();
             Native2.RemoveClipboardFormatListener(_hwnd);
         };
@@ -184,6 +185,7 @@ public partial class IslandWindow : Window
         {
             if (w.ToInt32() == 1) TogglePinned();
             if (w.ToInt32() == 2) ToggleHidden();
+            if (w.ToInt32() == 8) HideForAMoment();
             if (w.ToInt32() == 3) OpenPrompt();
             if (w.ToInt32() == 4) OpenAppSearch();
             if (w.ToInt32() == 5) Center.CenterWindow.Open(this);
@@ -255,7 +257,7 @@ public partial class IslandWindow : Window
 
     public void TogglePinned()
     {
-        if (_hidden) ToggleHidden();
+        Reveal();
         _st.TogglePin(DateTime.Now);
         Reconcile();
     }
@@ -298,12 +300,13 @@ public partial class IslandWindow : Window
     public void ToggleHidden()
     {
         _hidden = !_hidden;
+        if (!_hidden) EndQuickHide();
         ApplyVisibility();
     }
 
     void ApplyVisibility()
     {
-        bool show = !_hidden && !_fsHidden;
+        bool show = !_hidden && !_fsHidden && !_quickHidden;
         Root.IsHitTestVisible = show;
         Root.BeginAnimation(OpacityProperty, new DoubleAnimation(show ? 1 : 0, TimeSpan.FromMilliseconds(200)));
     }
@@ -347,7 +350,7 @@ public partial class IslandWindow : Window
     {
         try
         {
-            if (!GetCursorPos(out var c) || !Island.IsVisible) return false;
+            if (_hidden || _quickHidden || _fsHidden || !GetCursorPos(out var c) || !Island.IsVisible) return false; // hidden: don't open under the pointer
             var tl = Island.PointToScreen(new Point(0, 0));
             var br = Island.PointToScreen(new Point(Island.ActualWidth, Island.ActualHeight));
             const double m = 4; // small forgiveness margin around the edge
@@ -1211,7 +1214,7 @@ public partial class IslandWindow : Window
 
     public void OpenPrompt()
     {
-        if (_hidden) ToggleHidden();
+        Reveal();
         if (_tab != "brain") SelectTab("brain");
         SetKeyboard(true);
         Reconcile();
@@ -1475,6 +1478,8 @@ public partial class IslandWindow : Window
     void Island_MouseDown(object sender, MouseButtonEventArgs e)
     {
         if (_s.Gestures && e.ChangedButton == MouseButton.Middle) { _media.TogglePlay(); e.Handled = true; }
+        // right-click the pill (not something inside the open island) = get out of the way for a moment
+        else if (e.ChangedButton == MouseButton.Right && _mode != Mode.Expanded && _s.RightClickHides) { HideForAMoment(); e.Handled = true; }
     }
 
     bool IsInteractive(DependencyObject? d, bool includeScroll)

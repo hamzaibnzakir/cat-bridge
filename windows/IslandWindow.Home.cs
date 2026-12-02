@@ -29,7 +29,7 @@ public partial class IslandWindow
 
     public void OpenIsland(string page = "home")
     {
-        if (_hidden) ToggleHidden();
+        Reveal();
         SelectTab(page);
         if (!_st.Pinned) _st.TogglePin(DateTime.Now); // stays open until you've been away for a bit
         Reconcile();

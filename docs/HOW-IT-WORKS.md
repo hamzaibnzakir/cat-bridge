@@ -226,6 +226,8 @@ Everything is changeable in Cat Center. The file is `%AppData%\DynamicIsland\set
 | `hideInFullscreen` | `false` | Hide during full-screen apps |
 | `topOffset` | `6` | Gap above the island, in pixels |
 | `hoverDelayMs` / `collapseDelayMs` | `180` / `300` | How long to rest before it opens / after leaving before it closes |
+| `quickHideSeconds` | `10` | How long *hide for a moment* lasts (right-click, eye button, Ctrl + Alt + J) |
+| `rightClickHides` | `true` | Right-clicking the closed island hides it for a moment |
 | `pinTimeoutSeconds` | `60` | A pinned island releases itself after this long away |
 | `gestures` | `true` | Swipe for tracks, scroll for volume |
 | `privacyDots` | `true` | Camera and mic dots |

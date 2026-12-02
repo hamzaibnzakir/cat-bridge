@@ -135,6 +135,11 @@ public sealed class AppSettings
     /// How long after the cursor leaves before it shrinks back to the notch.
     public int CollapseDelayMs { get; set; } = 300;
     /// A pinned island releases itself after this many seconds with the cursor away. 0 = stay pinned.
+    /// <summary>How long "hide for a moment" hides the island (right-click the pill, the eye button, Ctrl+Alt+J).</summary>
+    public int QuickHideSeconds { get; set; } = 10;
+    /// <summary>Right-clicking the closed island hides it for a moment.</summary>
+    public bool RightClickHides { get; set; } = true;
+
     public int PinTimeoutSeconds { get; set; } = 60;
 
     public bool Gestures { get; set; } = true;

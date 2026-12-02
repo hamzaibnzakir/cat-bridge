@@ -63,6 +63,8 @@ A black pill at the top-centre of your screen, always on top, with a cat in it.
 
 It hides during full-screen games, videos and presentations if you turn on *Hide in full screen*.
 
+**In the way?** Right-click the island (or press **Ctrl + Alt + J**, or the eye button when it's open) and it disappears for 10 seconds, so you can click whatever is underneath. It only comes back once your pointer has moved away from that spot, so it never pops up under your click. Change the time (5 s to 1 min) in Cat Center → Island.
+
 ## Controls
 
 | Action | What it does |
@@ -79,7 +81,9 @@ It hides during full-screen games, videos and presentations if you turn on *Hide
 | `Ctrl + Alt + C` | Open Cat Center |
 | `Ctrl + Alt + T` | Copy text from anything on screen |
 | `Ctrl + Alt + S` | Screenshot to the Shelf |
-| `Ctrl + Alt + H` | Hide or show the island |
+| Right-click the island, or the eye button when it's open | Hide it for 10 seconds so you can click what's underneath |
+| `Ctrl + Alt + J` | Hide it for 10 seconds |
+| `Ctrl + Alt + H` | Hide or show the island (stays hidden until you press it again) |
 | Tray icon | Double-click for Cat Center; right-click for pin, hide, iPhone, face unlock, settings, exit |
 
 ## The island as your taskbar

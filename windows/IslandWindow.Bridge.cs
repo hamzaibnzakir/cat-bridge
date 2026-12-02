@@ -149,7 +149,7 @@ public partial class IslandWindow : IBridgeHost
 
     void IBridgeHost.Ping() => UiAsync(() =>
     {
-        if (_hidden) ToggleHidden();
+        Reveal();
         SystemSounds.Asterisk.Play();
         ShowToast(new ToastSpec("Meow! Over here!", "Your iPhone is looking for this laptop", Glyph: "", Seconds: 6));
         BridgeEvent?.Invoke("ping", null);

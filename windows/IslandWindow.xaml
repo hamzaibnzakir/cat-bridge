@@ -255,6 +255,8 @@
                                        FontFamily="Segoe UI Variable Display, Segoe UI"/>
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <Button x:Name="HdrHide" Style="{StaticResource TinyBtn}" Content="&#xED1A;" FontSize="12" Margin="0,0,4,0"
+                                    Foreground="{StaticResource Faint}" Click="QuickHide_Click" ToolTip="Hide for a few seconds (or right-click the island)"/>
                             <Button x:Name="HdrPin" Style="{StaticResource TinyBtn}" Content="&#xE718;" FontSize="11" Margin="0,0,8,0"
                                     Foreground="{StaticResource Faint}" Click="PinBtn_Click"/>
                             <Ellipse x:Name="HdrCam" Width="6" Height="6" Fill="#30D158" Margin="0,0,4,0" VerticalAlignment="Center" Visibility="Collapsed"/>

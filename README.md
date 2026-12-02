@@ -116,6 +116,7 @@ The details are in [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md#security).
 | `Ctrl + Alt + C` | Open Cat Center |
 | `Ctrl + Alt + T` | Copy text from anything on screen |
 | `Ctrl + Alt + S` | Screenshot to the shelf |
+| `Ctrl + Alt + J` | Hide the island for a few seconds (or right-click it) |
 | `Ctrl + Alt + H` | Hide or show the island |
 
 ## 📚 Documentation

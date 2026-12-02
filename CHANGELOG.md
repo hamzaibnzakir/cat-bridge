@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.3.1
+- **Hide the island for a moment** when it's in the way. Right-click it, press **Ctrl + Alt + J**, or use the new eye button when it's open. It disappears for 10 seconds, then comes back only once your pointer has moved away, so it never reappears over what you're clicking. Choose 5 seconds to 1 minute in Cat Center → Island. It's also in the tray menu.
+- A hidden island no longer opens if your pointer passes over the spot where it was.
+
 ## 2.3.0
 - **Your iPhone is now a mini laptop.** The Remote tab shows the laptop's screen live on top, with the trackpad and keys underneath. Tap the screen to click that spot, hold for a right-click, and pinch or double-tap to zoom. Choose Sharp, Smooth or Data saver. Frames are only sent when the screen changes.
 - **You always know when you're being watched:** a purple dot on the island and a pop-up while your iPhone views the screen. Turn it off in Cat Center → iPhone → *Let my iPhone see the screen*.

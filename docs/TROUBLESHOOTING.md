@@ -141,6 +141,9 @@ Windows' own PIN and password sign-in always stays available, so you can never b
 **The taskbar stayed hidden.**
 Run **Restore taskbar.cmd** in the app folder (`%LocalAppData%\Programs\Cat Bridge`). Starting and exiting Cat Bridge also restores it.
 
+**The island covers something I need to click** (a browser tab, a window's title bar).
+Right-click the island, or press **Ctrl + Alt + J**. It hides for 10 seconds and comes back only after your pointer moves away. To hide it until you choose, press **Ctrl + Alt + H**.
+
 **The island is covered by another window.**
 It puts itself back on top every 2 seconds. If a full-screen app covers it, that's *Hide in full screen* doing its job.
 

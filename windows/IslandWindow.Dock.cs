@@ -347,7 +347,7 @@ public partial class IslandWindow
 
     public void OpenAppSearch()
     {
-        if (_hidden) ToggleHidden();
+        Reveal();
         SelectTab("apps");
         if (_mode != Mode.Expanded) { _st.TogglePin(DateTime.Now); Reconcile(); }
         BeginSearch();

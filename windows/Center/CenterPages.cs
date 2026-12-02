@@ -557,6 +557,9 @@ public sealed partial class CenterWindow
         Add(Section(
             Row("Open after hovering", null, Segmented(new[] { ("80", "Instant"), ("180", "Quick"), ("350", "Relaxed") }, Nearest(_s.HoverDelayMs, 80, 180, 350), v => { _s.HoverDelayMs = int.Parse(v); Save(); }), ""),
             Row("Close after leaving", null, Segmented(new[] { ("200", "Fast"), ("300", "Normal"), ("700", "Slow") }, Nearest(_s.CollapseDelayMs, 200, 300, 700), v => { _s.CollapseDelayMs = int.Parse(v); Save(); }), ""),
+            Row("Hide for a moment", "Right-click the island, press Ctrl + Alt + J, or use the eye button when it's open. It comes back once the pointer moves away.",
+                Segmented(new[] { ("5", "5 s"), ("10", "10 s"), ("30", "30 s"), ("60", "1 min") }, Nearest(_s.QuickHideSeconds, 5, 10, 30, 60), v => { _s.QuickHideSeconds = int.Parse(v); Save(); }), "\uED1A"),
+            Row("Right-click hides it", null, Toggle(_s.RightClickHides, v => { _s.RightClickHides = v; Save(); }), "\uE8B0"),
             Row("A pinned island lets go after", null, Segmented(new[] { ("30", "30 s"), ("60", "1 min"), ("300", "5 min"), ("0", "Never") }, Nearest(_s.PinTimeoutSeconds, 30, 60, 300, 0), v => { _s.PinTimeoutSeconds = int.Parse(v); Save(); }), ""),
             Row("Touchpad gestures", "Swipe on the island to change songs and volume.", Toggle(_s.Gestures, v => { _s.Gestures = v; Save(); }), "")));
     }
