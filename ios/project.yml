@@ -11,8 +11,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "2.3.0"
-    CURRENT_PROJECT_VERSION: "2"
+    MARKETING_VERSION: "2.4.0"
+    CURRENT_PROJECT_VERSION: "3"
     IPHONEOS_DEPLOYMENT_TARGET: "17.0"
     DEAD_CODE_STRIPPING: YES
   configs:
@@ -33,6 +33,7 @@ targets:
     dependencies:
       - package: CatBridgeCore
       - target: CatBridgeShare
+      - target: CatBridgeBroadcast
     info:
       path: CatBridge/Info.plist
       properties:
@@ -102,6 +103,36 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.catbridge.phone.share
         PRODUCT_NAME: CatBridgeShare
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: NO
+        APPLICATION_EXTENSION_API_ONLY: YES
+        CODE_SIGN_STYLE: Automatic
+
+  CatBridgeBroadcast:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: BroadcastExtension
+      - path: CatBridge/Shared
+    dependencies:
+      - package: CatBridgeCore
+      - sdk: ReplayKit.framework
+    info:
+      path: BroadcastExtension/Info.plist
+      properties:
+        CFBundleDisplayName: Cat Bridge
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.broadcast-services-upload
+          NSExtensionPrincipalClass: SampleHandler
+          RPBroadcastProcessMode: RPBroadcastProcessModeSampleBuffer
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.catbridge.phone.broadcast
+        PRODUCT_NAME: CatBridgeBroadcast
         TARGETED_DEVICE_FAMILY: "1"
         GENERATE_INFOPLIST_FILE: NO
         APPLICATION_EXTENSION_API_ONLY: YES

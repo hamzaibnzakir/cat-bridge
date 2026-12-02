@@ -143,6 +143,9 @@ public final class BridgeClient: @unchecked Sendable {
     /// Live view of the laptop's screen (Remote tab). Binary messages are JPEG frames; see BridgeServer.RunScreenSocket.
     public var screenURL: URL? { socketURL("/api/screen") }
 
+    /// Where the iPhone pushes its own screen (the broadcast extension); see BridgeServer.RunPhoneScreenSocket.
+    public var phoneScreenURL: URL? { socketURL("/api/phone/screen") }
+
     private func socketURL(_ path: String) -> URL? {
         guard let base = pairing.baseURL, var c = URLComponents(url: base, resolvingAgainstBaseURL: false) else { return nil }
         c.scheme = c.scheme == "https" ? "wss" : "ws"
