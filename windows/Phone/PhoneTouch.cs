@@ -49,23 +49,42 @@ public sealed class PhoneTouch
 
     // ───────── hover, press, drag, release ─────────
 
-    public async Task Hover(double fx, double fy)
+    bool _hoverPending;
+    Task _hoverLoop = Task.CompletedTask;
+
+    /// The pointer should be here. Only the newest position is sent, once per connection interval, so moving the
+    /// mouse quickly never builds a queue of old positions.
+    public Task Hover(double fx, double fy)
     {
         _hx = Clamp(fx); _hy = Clamp(fy);
-        if (_down || !_hid.Ready) return;
-        if (!_gate.Wait(0)) return; // busy: the next hover will catch up
-        try { await _hid.Absolute(_hx, _hy, 0); }
-        finally { _gate.Release(); }
+        if (_down || !_hid.Ready) return Task.CompletedTask;
+        _hoverPending = true;
+        if (_hoverLoop.IsCompleted) _hoverLoop = HoverLoop();
+        return Task.CompletedTask;
+    }
+
+    async Task HoverLoop()
+    {
+        while (_hoverPending && !_down)
+        {
+            _hoverPending = false;
+            await _gate.WaitAsync();
+            try { if (!_down) await _hid.Absolute(_hx, _hy, 0); }
+            finally { _gate.Release(); }
+        }
     }
 
     public async Task Press(double fx, double fy)
     {
         if (!_hid.Ready) return;
         await EndScroll();
+        _down = true; // stops hovers from moving the pointer between our move and the press
+        await _hoverLoop;
         await _gate.WaitAsync();
         try
         {
             _hx = _tx = Clamp(fx); _hy = _ty = Clamp(fy);
+            // put the pointer there first, then press where it already is (two separate connection events)
             await _hid.Absolute(_tx, _ty, 0);
             await Task.Delay(24);
             await _hid.Absolute(_tx, _ty, 1);
@@ -97,7 +116,7 @@ public sealed class PhoneTouch
         finally { _down = false; _gate.Release(); }
     }
 
-    public async Task Tap(double fx, double fy, int holdMs = 50)
+    public async Task Tap(double fx, double fy, int holdMs = 70)
     {
         await Press(fx, fy);
         await Task.Delay(holdMs);

@@ -1,5 +1,6 @@
 import ReplayKit
 import CoreImage
+import UIKit
 import CatBridgeCore
 
 /// Shares the iPhone's screen with the laptop (Control from laptop). iOS runs this when you start a broadcast from
@@ -19,16 +20,21 @@ final class SampleHandler: RPBroadcastSampleHandler {
     private var lastSent = Date.distantPast
     private var gotAck = false
     private var finished = false
+    private var laptopName = "your laptop"
 
     /// About 12 frames a second at most; the long side is at most this many pixels.
     private let minGap: TimeInterval = 1.0 / 12
     private let maxSide: CGFloat = 1280
 
     override func broadcastStarted(withSetupInfo setupInfo: [String: NSObject]?) {
-        guard let pairing = PairingStore.load(), let url = BridgeClient(pairing: pairing).phoneScreenURL else {
-            fail("Open the Cat Bridge app and pair it with your laptop first.")
+        // the shared Keychain first; if this signing setup doesn't allow that, the hand-off the app just made
+        let fromKeychain = PairingStore.load()
+        guard let pairing = fromKeychain ?? Handoff.take(), let url = BridgeClient(pairing: pairing).phoneScreenURL else {
+            fail("Start sharing from the Cat Bridge app (Laptop → Control from laptop), so it can pass on your pairing.")
             return
         }
+        laptopName = pairing.name
+        Handoff.report("Connecting to \(pairing.name)… (pairing from \(fromKeychain != nil ? "Keychain" : "app"))")
         let t = URLSession.shared.webSocketTask(with: url)
         task = t
         t.resume()
@@ -41,6 +47,7 @@ final class SampleHandler: RPBroadcastSampleHandler {
     }
 
     override func broadcastFinished() {
+        if !finished { Handoff.report("Stopped sharing") }
         finished = true
         task?.send(.string("bye")) { _ in }
         task?.cancel(with: .normalClosure, reason: nil)
@@ -88,7 +95,10 @@ final class SampleHandler: RPBroadcastSampleHandler {
             guard let self else { return }
             switch result {
             case .success(.string(let s)):
-                if s == "ok" { self.waitingForAck = false; self.gotAck = true }
+                if s == "ok" {
+                    if !self.gotAck { Handoff.report("Sharing with \(self.laptopName)") }
+                    self.waitingForAck = false; self.gotAck = true
+                }
                 self.receive(t)
             case .success:
                 self.receive(t)
@@ -105,6 +115,7 @@ final class SampleHandler: RPBroadcastSampleHandler {
 
     private func fail(_ message: String) {
         guard !finished else { return }
+        Handoff.report("Stopped: " + message)
         finished = true
         task?.cancel(with: .goingAway, reason: nil)
         task = nil

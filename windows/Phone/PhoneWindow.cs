@@ -28,7 +28,11 @@ public sealed class PhoneWindow : Window
     readonly PhoneHid _hid;
     readonly PhoneTouch _touch;
     readonly Action _startBluetooth;
-    readonly Image _screen = new() { Stretch = Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Cursor = Cursors.Hand };
+    readonly Image _screen = new() { Stretch = Stretch.Fill };
+    // The phone's screen in its own points (portrait), scaled to fit the window. It always takes the mouse, so you
+    // can control the phone even before its screen is shared (watch the pointer on the phone itself).
+    readonly Grid _phone = new() { Width = 393, Height = 852, Background = Brushes.Black };
+    readonly Border _hit = new() { Background = Brushes.Transparent, Cursor = Cursors.Hand };
     readonly Border _frame;
     readonly StackPanel _empty;
     readonly TextBlock _btText = T("", 12.5, Dim, wrap: false), _scrText = T("", 12.5, Dim, wrap: false);
@@ -76,16 +80,18 @@ public sealed class PhoneWindow : Window
         status.Children.Add(_btAction);
 
         // ── the phone
-        _screen.LayoutTransform = _rotate;
-        _empty = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(28) };
+        _phone.LayoutTransform = _rotate;
+        _phone.Children.Add(_screen);
+        _phone.Children.Add(_hit);
+        _empty = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(28), IsHitTestVisible = false };
         _empty.Children.Add(Icon("", 34, Accent).Also(i => { i.HorizontalAlignment = HorizontalAlignment.Center; i.Margin = new Thickness(0, 0, 0, 14); }));
         _empty.Children.Add(T("Share your iPhone's screen", 17, Text, FontWeights.SemiBold).Also(t => t.TextAlignment = TextAlignment.Center));
         _empty.Children.Add(T("Open Cat Bridge on the iPhone → Laptop → Share screen with laptop. Or in Control Center, hold Screen Recording and choose Cat Bridge.",
             13, Dim, m: new Thickness(0, 8, 0, 0)).Also(t => t.TextAlignment = TextAlignment.Center));
-        _empty.Children.Add(T("You can still type, scroll and use the buttons below without it.", 12, Faint, m: new Thickness(0, 14, 0, 0)).Also(t => t.TextAlignment = TextAlignment.Center));
+        _empty.Children.Add(T("You can control the phone without it: move the mouse over this area and watch the pointer on your iPhone, then click to tap.", 12, Faint, m: new Thickness(0, 14, 0, 0)).Also(t => t.TextAlignment = TextAlignment.Center));
         var inner = new Grid { ClipToBounds = true, Background = Brushes.Black };
+        inner.Children.Add(new Viewbox { Stretch = Stretch.Uniform, Child = _phone });
         inner.Children.Add(_empty);
-        inner.Children.Add(_screen);
         _frame = new Border
         {
             Background = Brushes.Black, CornerRadius = new CornerRadius(34), Padding = new Thickness(10),
@@ -117,30 +123,30 @@ public sealed class PhoneWindow : Window
         Content = root;
 
         // ── mouse
-        _screen.MouseMove += (_, e) =>
+        _hit.MouseMove += (_, e) =>
         {
             var (fx, fy) = Spot(e);
             if (_pressing) _touch.DragTo(fx, fy); else _ = _touch.Hover(fx, fy);
         };
-        _screen.MouseLeftButtonDown += async (_, e) =>
+        _hit.MouseLeftButtonDown += async (_, e) =>
         {
             e.Handled = true;
-            _screen.CaptureMouse();
+            _hit.CaptureMouse();
             _pressing = true;
             var (fx, fy) = Spot(e);
             await _touch.Press(fx, fy);
         };
-        _screen.MouseLeftButtonUp += async (_, e) =>
+        _hit.MouseLeftButtonUp += async (_, e) =>
         {
             e.Handled = true;
-            _screen.ReleaseMouseCapture();
+            _hit.ReleaseMouseCapture();
             if (!_pressing) return;
             _pressing = false;
             var (fx, fy) = Spot(e);
             _touch.DragTo(fx, fy);
             await _touch.Release();
         };
-        _screen.MouseRightButtonUp += async (_, e) => { e.Handled = true; var (fx, fy) = Spot(e); await _touch.LongPress(fx, fy); };
+        _hit.MouseRightButtonUp += async (_, e) => { e.Handled = true; var (fx, fy) = Spot(e); await _touch.LongPress(fx, fy); };
         MouseWheel += async (_, e) => { e.Handled = true; await _touch.Wheel(e.Delta); };
 
         // ── keyboard: the real key state goes to the phone while this window is in front
@@ -185,8 +191,8 @@ public sealed class PhoneWindow : Window
     /// GetPosition is relative to the image before its rotation, so this is already in the phone's own coordinates.
     (double, double) Spot(MouseEventArgs e)
     {
-        var p = e.GetPosition(_screen);
-        double w = Math.Max(1, _screen.ActualWidth), h = Math.Max(1, _screen.ActualHeight);
+        var p = e.GetPosition(_hit);
+        double w = Math.Max(1, _hit.ActualWidth), h = Math.Max(1, _hit.ActualHeight);
         return (Math.Clamp(p.X / w, 0, 1), Math.Clamp(p.Y / h, 0, 1));
     }
 
@@ -245,6 +251,13 @@ public sealed class PhoneWindow : Window
     }
 
     // ───────── frames from the iPhone (any thread) ─────────
+
+    /// The phone's screen size in points (portrait), so the picture and the mouse area have its exact shape.
+    public void SetPhoneSize(double widthPts, double heightPts) => Dispatcher.BeginInvoke(() =>
+    {
+        if (widthPts < 200 || heightPts < 300) return;
+        _phone.Width = widthPts; _phone.Height = heightPts;
+    });
 
     public void Started() => Dispatcher.BeginInvoke(() => { _lastFrame = DateTime.UtcNow; UpdateStatus(); });
 

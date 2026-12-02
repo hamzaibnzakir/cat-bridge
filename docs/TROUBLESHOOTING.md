@@ -199,7 +199,9 @@ Check that *Use this PC as my iPhone's mouse and keyboard* is on and that Blueto
 - In landscape, taps may land in the wrong place. This hasn't been tested yet.
 
 **The iPhone window says the screen isn't shared.**
-- Start it from the app: Laptop → **Control from laptop** → **Share screen with laptop**.
+- Start it from the app: Laptop → **Control from laptop** → **Share screen with laptop**. Starting from there passes your pairing to the screen sharing; starting from Control Center only works if the app can share its Keychain.
+- The line under the button says what happened: *Connecting…*, *Sharing with (laptop)*, or *Stopped:* and the reason.
+- On the laptop, `%AppData%\DynamicIsland\log.txt` shows *iPhone screen sharing started* and *first picture* when frames arrive.
 - If iOS says it couldn't reach the laptop, check that Tailscale is on on the iPhone and that the Remote tab works.
 - Screen sharing stops when the phone locks. Start it again after unlocking.
 

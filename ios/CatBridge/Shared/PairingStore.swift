@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 import Security
 import CatBridgeCore
 
@@ -90,4 +91,37 @@ enum Keychain {
         SecItemDelete(base(account, group: nil) as CFDictionary)
         if let g = sharedGroup { SecItemDelete(base(account, group: g) as CFDictionary) }
     }
+}
+
+/// A hand-off between the app and its screen-sharing extension that needs no entitlements: named pasteboards are
+/// shared by apps and extensions signed by the same team, which sideloading always gives us. They only live while
+/// the app is running, which is exactly when you press Share. The shared Keychain is still tried first.
+enum Handoff {
+    static let pairingName = UIPasteboard.Name("app.catbridge.handoff.pairing")
+    static let statusName = UIPasteboard.Name("app.catbridge.handoff.status")
+    private static let type = "app.catbridge.pairing"
+
+    /// App side: offer the pairing to the extension.
+    static func offer(_ p: Pairing?) {
+        guard let p, let data = try? JSONEncoder().encode(p), let pb = UIPasteboard(name: pairingName, create: true) else { return }
+        pb.setData(data, forPasteboardType: type)
+    }
+
+    /// App side: take it back once sharing has started.
+    static func withdraw() {
+        UIPasteboard(name: pairingName, create: false)?.items = []
+    }
+
+    /// Extension side.
+    static func take() -> Pairing? {
+        guard let pb = UIPasteboard(name: pairingName, create: false), let data = pb.data(forPasteboardType: type) else { return nil }
+        return try? JSONDecoder().decode(Pairing.self, from: data)
+    }
+
+    /// Extension → app: one line about how sharing is going.
+    static func report(_ text: String) {
+        UIPasteboard(name: statusName, create: true)?.string = text
+    }
+
+    static func status() -> String? { UIPasteboard(name: statusName, create: false)?.string }
 }

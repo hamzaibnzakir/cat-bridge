@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.4.2
+- **iPhone control is much more precise.** Reports to the phone now go out once per Bluetooth connection interval (15–30 ms), not every 8 ms. Before, a move and a press often arrived together and iOS dropped them. On Windows 11 the laptop also asks the iPhone for its fastest connection. Pointer moves send only the newest position, and reports wait through iOS's short Bluetooth drops instead of getting lost.
+- **You can control the phone before its screen is shared.** The iPhone window is always a phone-shaped area that takes the mouse: move over it and watch the pointer on the phone, then click to tap.
+- **Screen sharing gets your pairing even when sideloading blocks the shared Keychain.** Start it from Cat Bridge → Laptop → Control from laptop. The app now shows how sharing is going (connecting, sharing, or why it stopped), and the laptop logs it in log.txt.
+
 ## 2.4.1
 - **Fixes the Windows installer.** The 2.3.1 and 2.4.0 installers were missing the app itself (DynamicIsland.exe), so updating or installing failed with "CreateProcess failed; code 2". A build error had been packaged instead of stopping the build. The build now stops at the first failed step and checks the app is there before packaging.
 - Hide-for-a-moment now measures the pointer in the same units as the island, so it reliably waits for the pointer to leave.

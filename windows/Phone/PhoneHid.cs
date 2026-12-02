@@ -133,6 +133,9 @@ public sealed class PhoneHid : IAsyncDisposable
         _reports.Clear();
         _last.Clear();
         _lastAbsolute = null;
+        _speedRequest?.Dispose(); _speedRequest = null;
+        _phone?.Dispose(); _phone = null;
+        _linked = new(TaskCreationOptions.RunContinuationsAsynchronously);
         await Task.CompletedTask;
     }
 
@@ -212,41 +215,109 @@ public sealed class PhoneHid : IAsyncDisposable
         c.ReadRequested += async (_, a) => { using var d = a.GetDeferral(); var req = await a.GetRequestAsync(); req?.RespondWithValue(CryptographicBuffer.CreateFromByteArray(new byte[] { 100 })); };
     }
 
+    BluetoothLEDevice? _phone;           // kept open so the connection-speed request stays in force
+    IDisposable? _speedRequest;
+    double _intervalMs = 15;             // the link's connection interval: one report per interval
+    TaskCompletionSource<bool> _linked = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    /// Milliseconds between connection events on the iPhone's link (what paces our reports).
+    public double IntervalMs => _intervalMs;
+
     async void UpdateConnected()
     {
         try
         {
             if (!_reports.TryGetValue(3, out var c)) return;
-            var clients = c.SubscribedClients;
-            if (clients.Count == 0)
+            var client = c.SubscribedClients.FirstOrDefault(x => x.Session.SessionStatus == GattSessionStatus.Active) ?? c.SubscribedClients.FirstOrDefault();
+            if (client == null)
             {
                 PhoneName = null;
+                if (_linked.Task.IsCompleted) _linked = new(TaskCreationOptions.RunContinuationsAsynchronously);
                 if (State == Status.Connected) Set(Status.Waiting);
                 return;
             }
-            string? name = null;
-            try { using var dev = await BluetoothLEDevice.FromIdAsync(clients[0].Session.DeviceId.Id); name = dev?.Name; } catch { }
-            PhoneName = string.IsNullOrWhiteSpace(name) ? "iPhone" : name;
+            var id = client.Session.DeviceId.Id;
+            if (_phone?.DeviceId != id)
+            {
+                _speedRequest?.Dispose(); _speedRequest = null;
+                _phone?.Dispose();
+                _phone = await BluetoothLEDevice.FromIdAsync(id);
+                if (_phone != null)
+                {
+                    PhoneName = string.IsNullOrWhiteSpace(_phone.Name) ? "iPhone" : _phone.Name;
+                    AskForFastLink();
+                    _phone.ConnectionStatusChanged += (_, _) => { if (_phone?.ConnectionStatus == BluetoothConnectionStatus.Connected) AskForFastLink(); UpdateConnected(); };
+                    if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000))
+                        _phone.ConnectionParametersChanged += (_, _) => ReadInterval();
+                }
+            }
+            PhoneName ??= "iPhone";
+            _linked.TrySetResult(true);
             if (State is Status.Waiting or Status.Connected) Set(Status.Connected);
         }
         catch (Exception ex) { Log?.Invoke("phone hid: " + ex.Message); }
+    }
+
+    /// iOS otherwise often keeps a 30 ms connection interval, which halves how often the pointer can move and makes
+    /// presses and moves land in the same connection event. Windows 11 can ask for the fastest one.
+    void AskForFastLink()
+    {
+        if (_phone == null || !OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000)) return;
+        try
+        {
+            _speedRequest?.Dispose();
+            _speedRequest = _phone.RequestPreferredConnectionParameters(BluetoothLEPreferredConnectionParameters.ThroughputOptimized);
+        }
+        catch (Exception ex) { Log?.Invoke("phone hid: can't ask for a faster link: " + ex.Message); }
+        ReadInterval();
+    }
+
+    void ReadInterval()
+    {
+        if (_phone == null || !OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000)) return;
+        try
+        {
+            var ms = _phone.GetConnectionParameters().ConnectionInterval * 1.25;
+            if (ms > 0) { _intervalMs = ms; Log?.Invoke($"phone hid: connection interval {ms:0.#} ms"); }
+        }
+        catch { }
     }
 
     public bool Ready => State == Status.Connected && _reports.Count == 4;
 
     // ───────── sending reports ─────────
 
+    /// <summary>
+    /// One report, one connection interval after the last. Two reports in the same connection event reach iOS
+    /// a fraction of a millisecond apart, and iOS drops pointer motion that comes faster than ~8 ms apart, so pacing by
+    /// the link's interval (not a fixed 8 ms) is what makes moves, presses and drags land. If the link is briefly down
+    /// (iOS drops and restores it now and then), the report waits up to 3 s for it to come back.
+    /// </summary>
     async Task<bool> Send(byte id, byte[] payload)
     {
         if (!_reports.TryGetValue(id, out var c)) return false;
         await _send.WaitAsync();
         try
         {
-            // iOS drops relative reports that come faster than ~8 ms apart
-            var wait = TimeSpan.FromMilliseconds(8) - (DateTime.UtcNow - _lastSent);
+            if (!_linked.Task.IsCompleted && await Task.WhenAny(_linked.Task, Task.Delay(3000)) != _linked.Task) return false;
+            var wait = TimeSpan.FromMilliseconds(Math.Max(8, _intervalMs)) - (DateTime.UtcNow - _lastSent);
             if (wait > TimeSpan.Zero) await Task.Delay(wait);
             _last[id] = payload;
-            await c.NotifyValueAsync(CryptographicBuffer.CreateFromByteArray(payload));
+            var buf = CryptographicBuffer.CreateFromByteArray(payload);
+            var client = c.SubscribedClients.FirstOrDefault(x => x.Session.SessionStatus == GattSessionStatus.Active);
+            if (client != null)
+            {
+                var r = await c.NotifyValueAsync(buf, client);
+                if (r.Status != GattCommunicationStatus.Success)
+                {
+                    // the link dropped as it went out: give it a moment and send once more (reports carry whole state)
+                    await Task.Delay(250);
+                    UpdateConnected();
+                    client = c.SubscribedClients.FirstOrDefault(x => x.Session.SessionStatus == GattSessionStatus.Active);
+                    if (client != null) await c.NotifyValueAsync(buf, client);
+                }
+            }
+            else await c.NotifyValueAsync(buf);
             _lastSent = DateTime.UtcNow;
             return true;
         }

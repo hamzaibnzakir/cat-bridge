@@ -4,7 +4,10 @@ import ReplayKit
 /// Control this iPhone from the laptop: the laptop is a Bluetooth keyboard and mouse for the phone, and the phone
 /// shares its screen so you can see what you're doing in the laptop's iPhone window.
 struct PhoneControlView: View {
+    @Environment(AppModel.self) private var model
     @State private var sharing = UIScreen.main.isCaptured
+    @State private var status: String?
+    private let poll = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     var body: some View {
         ScrollView {
@@ -32,7 +35,12 @@ struct PhoneControlView: View {
                         // iOS only starts a broadcast from its own picker button, so it sits invisibly on top
                         BroadcastPicker().frame(height: 50).opacity(0.02)
                     }
-                    Text("iOS asks you to confirm, then counts down 3 seconds. You can also start it from Control Center: hold Screen Recording and choose Cat Bridge.")
+                    if let status {
+                        Label(status, systemImage: status.hasPrefix("Stopped") ? "exclamationmark.triangle.fill" : status.hasPrefix("Sharing") ? "checkmark.circle.fill" : "arrow.triangle.2.circlepath")
+                            .font(.system(size: 13, weight: .medium, design: .rounded))
+                            .foregroundStyle(status.hasPrefix("Stopped") ? Theme.yellow : status.hasPrefix("Sharing") ? Theme.green : Theme.dim)
+                    }
+                    Text("Start it from here so the screen sharing can get your pairing. iOS asks you to confirm, then counts down 3 seconds. You can also start it from Control Center: hold Screen Recording and choose Cat Bridge.")
                         .font(.system(size: 12, design: .rounded)).foregroundStyle(Theme.faint)
                 }
 
@@ -58,8 +66,18 @@ struct PhoneControlView: View {
         .background(Theme.bg)
         .navigationTitle("Control from laptop")
         .navigationBarTitleDisplayMode(.inline)
+        .onAppear {
+            // hand the pairing to the screen-sharing extension (it can't always read the app's Keychain when sideloaded)
+            Handoff.offer(model.pairing)
+            status = Handoff.status()
+        }
+        .onReceive(poll) { _ in status = Handoff.status() }
         .onReceive(NotificationCenter.default.publisher(for: UIScreen.capturedDidChangeNotification)) { _ in
             sharing = UIScreen.main.isCaptured
+            status = Handoff.status()
+            // the extension has read the pairing by now; don't leave it lying around
+            if sharing { DispatchQueue.main.asyncAfter(deadline: .now() + 10) { Handoff.withdraw() } }
+            else { Handoff.offer(model.pairing) }
         }
     }
 

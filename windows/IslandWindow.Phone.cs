@@ -63,29 +63,39 @@ public partial class IslandWindow
     public void OpenPhoneWindow()
     {
         var w = PhoneWindow.Show(PhoneHid, PhoneTouch, () => _ = StartPhoneControl());
-        if (_phoneScreen.W > 0) w.Started();
+        if (_phoneScreen.W > 0) { w.SetPhoneSize(Math.Min(_phoneScreen.W, _phoneScreen.H) / _phoneScreen.Scale, Math.Max(_phoneScreen.W, _phoneScreen.H) / _phoneScreen.Scale); w.Started(); }
         if (PhoneHid.State == PhoneHid.Status.Off && _s.PhoneControl) _ = StartPhoneControl();
     }
 
     // ───────── the phone's screen, from the bridge (background threads) ─────────
 
+    int _phoneFrames;
+
     void IBridgeHost.PhoneScreenStarted(int width, int height, double scale)
     {
         _phoneScreen = (width, height, scale);
+        _phoneFrames = 0;
+        App.Note($"iPhone screen sharing started: {width}x{height} px, @{scale}x");
         Dispatcher.BeginInvoke(() =>
         {
             // the touch maths works in the phone's points, portrait
             double w = Math.Min(width, height) / scale, h = Math.Max(width, height) / scale;
             PhoneTouch.WidthPts = w; PhoneTouch.HeightPts = h;
             if (PhoneWindow.Current == null && _s.PhoneWindowAutoOpen) OpenPhoneWindow();
+            PhoneWindow.Current?.SetPhoneSize(w, h);
             PhoneWindow.Current?.Started();
         });
     }
 
-    void IBridgeHost.PhoneScreenFrame(byte[] jpeg, int orientation) => PhoneWindow.Current?.Frame(jpeg, orientation);
+    void IBridgeHost.PhoneScreenFrame(byte[] jpeg, int orientation)
+    {
+        if (System.Threading.Interlocked.Increment(ref _phoneFrames) == 1) App.Note($"iPhone screen: first picture ({jpeg.Length / 1024} KB, orientation {orientation})");
+        PhoneWindow.Current?.Frame(jpeg, orientation);
+    }
 
     void IBridgeHost.PhoneScreenStopped()
     {
+        App.Note($"iPhone screen sharing stopped after {_phoneFrames} pictures");
         _phoneScreen = default;
         PhoneWindow.Current?.Stopped();
     }

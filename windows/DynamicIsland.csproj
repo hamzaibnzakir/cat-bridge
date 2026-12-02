@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <TargetFramework>net8.0-windows10.0.22000.0</TargetFramework>
     <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
@@ -13,7 +13,7 @@
     <ApplicationIcon>Installer\app.ico</ApplicationIcon>
     <RootNamespace>DynamicIsland</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>2.4.1</Version>
+    <Version>2.4.2</Version>
     <Product>Dynamic Island for Windows</Product>
     <Company>Foluceen</Company>
     <NoWarn>WFAC010;CS9057</NoWarn>
