@@ -162,6 +162,7 @@ public partial class IslandWindow : Window
         Native.RegisterHotKey(_hwnd, 1, Native.MOD_CONTROL | Native.MOD_ALT | Native.MOD_NOREPEAT, 0x20); // Ctrl+Alt+Space
         Native.RegisterHotKey(_hwnd, 2, Native.MOD_CONTROL | Native.MOD_ALT | Native.MOD_NOREPEAT, 0x48); // Ctrl+Alt+H
         Native.RegisterHotKey(_hwnd, 8, Native.MOD_CONTROL | Native.MOD_ALT | Native.MOD_NOREPEAT, 0x4A); // Ctrl+Alt+J: hide for a moment
+        Native.RegisterHotKey(_hwnd, 9, Native.MOD_CONTROL | Native.MOD_ALT | Native.MOD_NOREPEAT, 0x50); // Ctrl+Alt+P: the iPhone window
         if (_s.HermesEnabled) Native.RegisterHotKey(_hwnd, 3, Native.MOD_CONTROL | Native.MOD_ALT | Native.MOD_NOREPEAT, 0x51); // Ctrl+Alt+Q
         HwndSource.FromHwnd(_hwnd)?.AddHook(WndProc);
         Native.RegisterHotKey(_hwnd, 4, Native.MOD_CONTROL | Native.MOD_ALT | Native.MOD_NOREPEAT, 0x41); // Ctrl+Alt+A: apps
@@ -172,7 +173,7 @@ public partial class IslandWindow : Window
         Native2.AddClipboardFormatListener(_hwnd);
         Closed += (_, _) =>
         {
-            for (int i = 1; i <= 8; i++) Native.UnregisterHotKey(_hwnd, i);
+            for (int i = 1; i <= 9; i++) Native.UnregisterHotKey(_hwnd, i);
             StopDock();
             Native2.RemoveClipboardFormatListener(_hwnd);
         };
@@ -186,6 +187,7 @@ public partial class IslandWindow : Window
             if (w.ToInt32() == 1) TogglePinned();
             if (w.ToInt32() == 2) ToggleHidden();
             if (w.ToInt32() == 8) HideForAMoment();
+            if (w.ToInt32() == 9) OpenPhoneWindow();
             if (w.ToInt32() == 3) OpenPrompt();
             if (w.ToInt32() == 4) OpenAppSearch();
             if (w.ToInt32() == 5) Center.CenterWindow.Open(this);
@@ -230,6 +232,7 @@ public partial class IslandWindow : Window
         _ignoreVolumeUntil = DateTime.Now.AddSeconds(2);
 
         StartBridge();
+        StartPhoneControlIfWanted();
         WirePhoneAlerts();
         WireNotifyExtras();
         WireUnlock();

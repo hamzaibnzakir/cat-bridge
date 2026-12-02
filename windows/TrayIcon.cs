@@ -17,6 +17,7 @@ public sealed class TrayIcon : IDisposable
         menu.Items.Add(center);
         menu.Items.Add("Expand / pin   (Ctrl+Alt+Space)", null, (_, _) => w.TogglePinned());
         menu.Items.Add("Search apps     (Ctrl+Alt+A)", null, (_, _) => w.OpenAppSearch());
+        menu.Items.Add("My iPhone   (Ctrl+Alt+P)", null, (_, _) => w.OpenPhoneWindow());
         menu.Items.Add("Hide for a few seconds   (Ctrl+Alt+J)", null, (_, _) => w.HideForAMoment());
         menu.Items.Add("Show / hide    (Ctrl+Alt+H)", null, (_, _) => w.ToggleHidden());
         if (s.HermesEnabled) menu.Items.Add("Ask Hermes     (Ctrl+Alt+Q)", null, (_, _) => w.OpenPrompt());

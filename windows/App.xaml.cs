@@ -169,6 +169,16 @@ public partial class App : Application
         base.OnExit(e);
     }
 
+    public static void Note(string line)
+    {
+        try
+        {
+            Directory.CreateDirectory(AppSettings.Dir);
+            File.AppendAllText(Path.Combine(AppSettings.Dir, "log.txt"), $"[{DateTime.Now:u}] {line}\n");
+        }
+        catch { }
+    }
+
     public static void Log(Exception? ex)
     {
         try
