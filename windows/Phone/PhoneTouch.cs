@@ -139,27 +139,37 @@ public sealed class PhoneTouch
     // ───────── wheel → slow drag ─────────
 
     /// One wheel step (120 = one notch). Positive scrolls up (content moves down, so the finger moves down).
-    public async Task Wheel(int delta)
+    public Task Wheel(int delta) => Scroll(0, delta);
+
+    /// Sideways scrolling (a touchpad's two-finger swipe left or right, or a tilting wheel). Positive scrolls right:
+    /// the content moves left, so the finger moves left, like swiping to the next page.
+    public Task WheelSideways(int delta) => Scroll(-delta, 0);
+
+    /// A scroll gesture as a slow finger drag at the pointer. dx/dy are finger motion in wheel units (120 = one notch).
+    async Task Scroll(int dx, int dy)
     {
-        if (!_hid.Ready) return;
+        if (!_hid.Ready || (dx == 0 && dy == 0)) return;
         _lastWheel = DateTime.UtcNow;
-        double pts = delta / 120.0 * 70;
+        double px = dx / 120.0 * 70, py = dy / 120.0 * 70;
         if (!_down)
         {
-            // grip a little away from the edges so there's room to drag
-            double gy = Math.Clamp(_hy, 0.2, 0.8);
-            await Press(_hx, gy);
+            // grip with room to drag in the direction of travel: sideways swipes need over half the screen width
+            // to turn a page, so start near the far side; vertical ones stay away from the top and bottom edges
+            double gx = px < 0 ? 0.85 : px > 0 ? 0.15 : Math.Clamp(_hx, 0.15, 0.85);
+            double gy = Math.Abs(py) > 0 ? Math.Clamp(_hy, 0.2, 0.8) : Math.Clamp(_hy, 0.25, 0.75);
+            await Press(gx, gy);
             _scrolling = true;
             _ = WatchScroll();
         }
         if (!_scrolling) return;
-        _backY += pts;
+        _backX += px;
+        _backY += py;
         // near an edge: lift and grip again where there's room
-        double ty = _ty + _backY / HeightPts;
-        if (ty < 0.06 || ty > 0.94)
+        double tx = _tx + _backX / WidthPts, ty = _ty + _backY / HeightPts;
+        if (ty < 0.06 || ty > 0.94 || tx < 0.04 || tx > 0.96)
         {
             await Release();
-            _backY = 0;
+            _backX = _backY = 0;
         }
     }
 

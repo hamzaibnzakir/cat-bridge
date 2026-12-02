@@ -177,6 +177,18 @@ public sealed class PhoneWindow : Window
         SourceInitialized += (_, _) =>
         {
             var h = new WindowInteropHelper(this).Handle;
+            // WPF has no event for sideways scrolling (touchpad two-finger swipes left/right): catch WM_MOUSEHWHEEL
+            HwndSource.FromHwnd(h)?.AddHook((IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled) =>
+            {
+                const int WM_MOUSEHWHEEL = 0x020E;
+                if (msg == WM_MOUSEHWHEEL)
+                {
+                    int delta = unchecked((short)((long)wParam >> 16));
+                    _ = _touch.WheelSideways(delta);
+                    handled = true;
+                }
+                return IntPtr.Zero;
+            });
             int on = 1; DwmSetWindowAttribute(h, 20, ref on, 4);
             int caption = 0x00100E0E; DwmSetWindowAttribute(h, 35, ref caption, 4);
             int round = 2; DwmSetWindowAttribute(h, 33, ref round, 4);

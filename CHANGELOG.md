@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.4.3
+- **Swipe left and right on the iPhone** with two fingers on the laptop's touchpad (or a tilting wheel). Sideways swipes start near the far side of the screen, so they're long enough to turn a page.
+- **Screen sharing finds its extension even when sideloading renames the app.** The Share button now looks up the screen-sharing extension inside the app instead of using a fixed name. If the extension is missing from the install, the screen says so.
+
 ## 2.4.2
 - **iPhone control is much more precise.** Reports to the phone now go out once per Bluetooth connection interval (15–30 ms), not every 8 ms. Before, a move and a press often arrived together and iOS dropped them. On Windows 11 the laptop also asks the iPhone for its fastest connection. Pointer moves send only the newest position, and reports wait through iOS's short Bluetooth drops instead of getting lost.
 - **You can control the phone before its screen is shared.** The iPhone window is always a phone-shaped area that takes the mouse: move over it and watch the pointer on the phone, then click to tap.

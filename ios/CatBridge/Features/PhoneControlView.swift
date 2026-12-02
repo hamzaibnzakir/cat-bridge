@@ -35,6 +35,10 @@ struct PhoneControlView: View {
                         // iOS only starts a broadcast from its own picker button, so it sits invisibly on top
                         BroadcastPicker().frame(height: 50).opacity(0.02)
                     }
+                    if BroadcastPicker.extensionID == nil {
+                        Label("The screen-sharing part of Cat Bridge is missing from this install. Install the .ipa again with Sideloadly, and in its advanced options make sure nothing removes app extensions.", systemImage: "exclamationmark.triangle.fill")
+                            .font(.system(size: 13, weight: .medium, design: .rounded)).foregroundStyle(Theme.yellow)
+                    }
                     if let status {
                         Label(status, systemImage: status.hasPrefix("Stopped") ? "exclamationmark.triangle.fill" : status.hasPrefix("Sharing") ? "checkmark.circle.fill" : "arrow.triangle.2.circlepath")
                             .font(.system(size: 13, weight: .medium, design: .rounded))
@@ -107,7 +111,19 @@ struct PhoneControlView: View {
 
 /// The system's broadcast picker, preset to Cat Bridge's screen-sharing extension. Its own button fills the frame.
 struct BroadcastPicker: UIViewRepresentable {
-    static let extensionID = "app.catbridge.phone.broadcast"
+    /// The screen-sharing extension's real bundle ID, read from inside the app: sideloading tools often change bundle
+    /// IDs when they sign (for a free Apple ID), and a picker pointed at the original name then can't find it.
+    static let extensionID: String? = {
+        guard let dir = Bundle.main.builtInPlugInsURL,
+              let items = try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil) else { return nil }
+        for url in items where url.pathExtension == "appex" {
+            guard let b = Bundle(url: url),
+                  let ext = b.object(forInfoDictionaryKey: "NSExtension") as? [String: Any],
+                  ext["NSExtensionPointIdentifier"] as? String == "com.apple.broadcast-services-upload" else { continue }
+            return b.bundleIdentifier
+        }
+        return nil
+    }()
 
     func makeUIView(context: Context) -> RPSystemBroadcastPickerView {
         let v = RPSystemBroadcastPickerView(frame: .zero)
