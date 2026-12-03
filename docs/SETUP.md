@@ -44,7 +44,7 @@ You do **not** need a Mac, a paid Apple Developer account, a server, or a port o
    - If **Windows protected your PC** appears, click **More info → Run anyway**. It shows because the installer isn't code-signed yet; the file's SHA-256 is listed on the release page if you want to check it.
    - No administrator rights are needed. It installs for your user only, in `%LocalAppData%\Programs\Cat Bridge`.
    - If the .NET 8 Desktop Runtime is missing, the installer downloads and installs it first.
-3. Leave **Start with Windows** ticked and finish. The island appears at the top of your screen, and the cat drops onto your taskbar.
+3. Leave **Start with Windows** ticked and finish. The island appears at the top of your screen, and the cat drops onto your taskbar. Add heroes in Cat Center → Characters.
 4. Open **Cat Center**, the settings app: press **Ctrl + Alt + C**, or double-click the cat icon in the tray.
 
 > **Prefer no installer?** Download **DynamicIsland-windows.zip** instead, unzip the whole folder somewhere permanent (keep the `models` folder and the DLLs next to the exe), and run `DynamicIsland.exe`. Turn on *Start with Windows* from the tray menu. The zip version can't update itself.
@@ -199,25 +199,27 @@ iOS doesn't let apps switch Focus, so the laptop asks a shortcut to do it, throu
 
 ## 10. Face sign-in on Windows (Cat Face) (optional)
 
-Sign in to Windows by looking at your normal webcam, with a "turn your head" check so a photo doesn't work.
+Sign in to Windows just by looking at your normal webcam, even in the dark. A built-in check tells a real face from a photo or a phone screen.
 
 ### Save your face
 1. Cat Center → **Face unlock** → **Set up my face**.
-2. Look at the cat on screen, then turn your head slightly to each side when asked. It takes about 10 seconds.
-3. Press **Test face unlock** to try the real check: it recognises you, asks you to turn left or right (random each time), then checks you again at the centre.
+2. Look at the camera, then turn your head slightly to each side when asked. This saves your face from a few angles and takes about 10 seconds.
+3. Press **Test face unlock** to try the real check: look at the camera and it recognises you and checks it's a real face. Try it with the lights off too.
 
 ### Turn it on for the sign-in screen
 1. Cat Center → Face unlock → **Use on Windows sign-in screen**.
 2. Type your **Windows password** once. This is your account password, not your PIN. If you sign in with a Microsoft account, it's that account's password. It's checked with Windows before anything is saved.
 3. Press **Turn on** and approve the Windows prompt. This installs the sign-in tile to `C:\Program Files\DynamicIsland\FaceSignIn`, where only administrators can change it.
-4. Lock the PC (**Win + L**). Under **Sign-in options**, choose the **cat**. From then on Windows remembers it and starts the camera as soon as the screen appears.
+4. Lock the PC (**Win + L**). Under **Sign-in options**, choose the **Cat Face** tile. From then on Windows remembers it and starts the camera as soon as the screen appears.
 
-- Two failed tries, a timeout or a camera problem → a password box appears in the tile. **Use my password instead** is always there.
+- It keeps trying until it recognises you, with no try limit. After 45 seconds with nobody in front of the camera it pauses to save power; touch a key or the mouse (or click **Scan my face again**) and it starts again. **Use my password instead** is always there.
+- **In the dark** the edges of the screen light up white to light your face, then go back to normal. Turn it off with *Light up the screen in the dark*.
+- Want the old head-turn check as well? Turn on *Also ask me to turn my head*.
 - Windows' own PIN and password options are never removed, so you can't be locked out.
 - Changed your Windows password? The tile asks for it once, then remembers it.
 - **To turn it off:** the same window, or run **Turn off Cat Face sign-in.cmd** from the app folder.
 
-> **How secure is it?** Good against someone sitting at your PC or holding up a photo. Not as strong as Windows Hello with an infrared camera: a good video or a realistic mask could fool a normal webcam. Keep a strong password.
+> **How secure is it?** Good against someone sitting at your PC or holding up a photo or a phone screen. Not as strong as Windows Hello with an infrared camera: a very good replay or a realistic mask could fool a normal webcam. Keep a strong password.
 
 ---
 

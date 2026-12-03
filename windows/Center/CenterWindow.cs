@@ -43,7 +43,7 @@ public sealed partial class CenterWindow : Window
         ("notifications", "", "Notifications", "Mac-style banners, forwarding and the sign-in screen"),
         ("iphone", "", "iPhone", "Cat Bridge over Tailscale, alerts with Bark"),
         ("island", "", "Island", "Widgets, colours and timing"),
-        ("cat", "", "Desktop cat", "Your little helper on the taskbar line"),
+        ("cat", "", "Characters", "The cat and the heroes on your desktop"),
         ("files", "", "Files and clipboard", "The shelf and what your iPhone sends"),
         ("focus", "\uE708", "Focus", "One focus for your laptop and iPhone"),
         ("face", "", "Face unlock", "Sign in with your face, or with your iPhone"),

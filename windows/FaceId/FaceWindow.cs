@@ -95,7 +95,7 @@ public sealed class FaceWindow : Window
         MouseLeftButtonDown += (_, e) => { if (e.ButtonState == MouseButtonState.Pressed) try { DragMove(); } catch { } };
         KeyDown += (_, e) => { if (e.Key == Key.Escape) Close(); };
         Loaded += (_, _) => Begin();
-        Closed += (_, _) => _camera?.Dispose();
+        Closed += (_, _) => { _camera?.Dispose(); _light.Off(); };
     }
 
     static TextBlock Arrow(string glyph) => new()
@@ -138,7 +138,7 @@ public sealed class FaceWindow : Window
                 Show("I don't know your face yet", "Set up face unlock first from the tray menu.", FaceMood.Surprised, null);
                 return;
             }
-            _verifier = new FaceVerifier { Threshold = _s.FaceMatchThreshold, FlipTurn = _s.FaceTurnFlip };
+            _verifier = new FaceVerifier { Threshold = _s.FaceMatchThreshold, FlipTurn = _s.FaceTurnFlip, RequireTurn = _s.FaceRequireTurn };
             _title.Text = "Face unlock";
             _sub.Text = "Test run · nothing gets unlocked yet";
             UpdateDots();
@@ -203,9 +203,19 @@ public sealed class FaceWindow : Window
         }
     }
 
+    readonly ScreenLight _light = new();
+    DateTime _darkSince = DateTime.MinValue;
+
     void TestFrame(CameraFrame f)
     {
         var v = _verifier!;
+        // same screen light as the sign-in screen: on when the room has looked dark for a moment
+        if (_s.FaceScreenLight)
+        {
+            bool dark = f.Light < 45 || v.TooDark;
+            if (dark) { if (_darkSince == DateTime.MinValue) _darkSince = DateTime.Now; if (!_light.IsOn && (DateTime.Now - _darkSince).TotalSeconds > 0.5) _light.On(); }
+            else _darkSince = DateTime.MinValue;
+        }
         var st = v.Feed(f.Obs);
         bool left = (v.TurnDir > 0); // the person's left = screen left on the mirrored preview
         _arrowL.Visibility = st == VerifyStep.Turn && left ? Visibility.Visible : Visibility.Collapsed;
@@ -222,16 +232,17 @@ public sealed class FaceWindow : Window
             if (!f.Obs.HasFace) { Say("Look at me", "Face the camera in good light."); _cat.Mood = FaceMood.Awake; return; }
             if (v.TooMany) { Say("Just you, please", "I can see more than one face."); return; }
             if (v.TooFar) { Say("Come a little closer", "Your face should fill most of the circle."); return; }
+            if (v.TooDark && !v.UsingTurn) { Say("It's dark: lighting your face…", "The screen lights you up for a moment."); return; }
         }
         switch (st)
         {
             case VerifyStep.FindFace:
-            case VerifyStep.Identify: _cat.Mood = FaceMood.Content; Say("Checking it's you…", "Look straight at me."); break;
-            case VerifyStep.Turn: _cat.Mood = FaceMood.Awake; Say(left ? "Turn your head a little to your left" : "Turn your head a little to your right", "This proves you're not a photo."); break;
+            case VerifyStep.Identify: _cat.Mood = FaceMood.Content; Say("Checking it's you…", v.UsingTurn ? "Look straight at me." : "Just look at the camera. No need to move."); break;
+            case VerifyStep.Turn: _cat.Mood = FaceMood.Awake; Say(left ? "Turn your head a little to your left" : "Turn your head a little to your right", v.TurnFallback ? "It's too dark to be sure you're not a photo." : "This proves you're not a photo."); break;
             case VerifyStep.ReturnCenter: Say("And back to me", ""); break;
             case VerifyStep.Confirm: Say("Almost there…", ""); break;
             case VerifyStep.Passed:
-                _finished = true; _camera?.Dispose();
+                _finished = true; _camera?.Dispose(); _light.Off();
                 Show("Welcome back!", "That was you. Face unlock works on this PC.", FaceMood.Happy, _accent);
                 break;
             case VerifyStep.AttemptFailed:
@@ -245,7 +256,7 @@ public sealed class FaceWindow : Window
                     Show("Let's use your password instead", "Two tries didn't work. On the real sign-in screen, this is where your password box appears.", FaceMood.Content, Red);
                     break;
                 }
-                Say(v.FailReason, "One more try…");
+                Say(v.FailReason, "Trying again…");
                 UpdateDots(failedNow: true);
                 _paused = true;
                 var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.8) };
@@ -259,6 +270,7 @@ public sealed class FaceWindow : Window
     {
         _dots.Children.Clear();
         if (_verifier == null) return;
+        if (_verifier.MaxAttempts > 5) return; // no limit: nothing to count
         int used = _verifier.Attempt - (failedNow ? 0 : 1);
         for (int i = 0; i < _verifier.MaxAttempts; i++)
             _dots.Children.Add(new Ellipse { Width = 7, Height = 7, Margin = new Thickness(3, 0, 3, 0), Fill = i < used ? Red : Fz(Color.FromRgb(0x3A, 0x3A, 0x3F)) });

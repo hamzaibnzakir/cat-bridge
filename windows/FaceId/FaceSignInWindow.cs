@@ -134,7 +134,7 @@ public sealed class FaceSignInWindow : Window
             err.Foreground = Dim; err.Text = "Windows will ask for permission to install…";
             string handoff = SignInSecret.WriteHandoff(id.User?.Value ?? "", signInName, typed);
             pwd.Clear(); plain.Clear();
-            var cfg = $"camera={_s.CameraIndex} threshold={_s.FaceMatchThreshold.ToString(System.Globalization.CultureInfo.InvariantCulture)} flip={(_s.FaceTurnFlip ? 1 : 0)}";
+            var cfg = _s.FaceSignInConfig();
             var (ok, msg) = await RunElevated($"--install \"{AppContext.BaseDirectory.TrimEnd('\\')}\" \"{handoff}\" {cfg}");
             try { File.Delete(handoff); } catch { }
             err.Foreground = Red;
@@ -252,6 +252,25 @@ public sealed class FaceSignInWindow : Window
             _ => $"Windows couldn't check that password (error {code}).",
         };
         return (msg, fullName);
+    }
+
+    /// <summary>Updates the sign-in screen's files and settings without asking for the password again (one admin prompt).</summary>
+    public static Task<(bool ok, string msg)> Refresh(AppSettings s) =>
+        RunElevated($"--refresh \"{AppContext.BaseDirectory.TrimEnd('\\')}\" {s.FaceSignInConfig()}");
+
+    /// <summary>True when the sign-in screen has older face files than this app (after an update).</summary>
+    public static bool NeedsRefresh()
+    {
+        if (!Installed) return false;
+        foreach (var f in new[] { "DynamicIsland.FaceSignIn.dll", "FaceHelper.dll", @"models\antispoof_minifasnetv2_2.7_80x80.onnx" })
+        {
+            string mine = System.IO.Path.Combine(AppContext.BaseDirectory, f), theirs = System.IO.Path.Combine(SignInSecret.InstallDir, f);
+            if (!File.Exists(mine)) continue;
+            if (!File.Exists(theirs)) return true;
+            using var a = File.OpenRead(mine); using var b = File.OpenRead(theirs);
+            if (!System.Security.Cryptography.SHA256.HashData(a).AsSpan().SequenceEqual(System.Security.Cryptography.SHA256.HashData(b))) return true;
+        }
+        return false;
     }
 
     public static async Task<(bool ok, string msg)> RunElevated(string args)

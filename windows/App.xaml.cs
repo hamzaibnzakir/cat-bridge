@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -52,6 +53,9 @@ public partial class App : Application
             else if (kind == "ping") { _pet?.React("alert"); _pet?.Say("Meow! I'm right here!", 6); }
         };
         if (settings.PetEnabled) CreatePet();
+        Stage.Ledges.UseWindows = settings.CharactersOnWindows;
+        Stage.Cast.SparEnabled = settings.HeroSpar;
+        foreach (var id in settings.Heroes.ToList()) ShowHero(id);
 
         // warm up face recognition in the background so the camera check starts fast
         if (FaceId.FaceStore.Exists)
@@ -76,18 +80,17 @@ public partial class App : Application
     {
         try
         {
-            if (!FaceId.FaceSignInWindow.Installed) return;
-            var mine = System.IO.Path.Combine(AppContext.BaseDirectory, "DynamicIsland.FaceSignIn.dll");
-            var installed = System.IO.Path.Combine(FaceId.SignInSecret.InstallDir, "DynamicIsland.FaceSignIn.dll");
-            if (!File.Exists(mine) || !File.Exists(installed)) return;
-            using var a = File.OpenRead(mine); using var b = File.OpenRead(installed);
-            if (Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(a)) == Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(b))) return;
+            if (!FaceId.FaceSignInWindow.NeedsRefresh()) return;
             var t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(8) };
             t.Tick += (_, _) =>
             {
                 t.Stop();
-                win.ShowNoticeAction("Update Cat Face on the sign-in screen", "New: unlock with your iPhone. Click to update (one admin prompt).",
-                    () => new FaceId.FaceSignInWindow(win.Settings).Show());
+                win.ShowNoticeAction("Update Cat Face on the sign-in screen", "New: unlock just by looking (no head turn), and in the dark. Click to update (one admin prompt).",
+                    async () =>
+                    {
+                        var (ok, msg) = await FaceId.FaceSignInWindow.Refresh(win.Settings);
+                        win.ShowNotice(ok ? "Cat Face is up to date on the sign-in screen" : "Couldn't update Cat Face", ok ? null : msg);
+                    });
             };
             t.Start();
         }
@@ -149,6 +152,47 @@ public partial class App : Application
         if (_settings == null) return;
         if (_pet == null) { _settings.PetEnabled = true; CreatePet(); }
         else { _pet.Close(); _pet = null; _settings.PetEnabled = false; }
+        _settings.Save();
+    }
+
+    readonly Dictionary<string, Heroes.HeroWindow> _heroes = new();
+
+    public bool HeroVisible(string id) => _heroes.ContainsKey(id);
+
+    void ShowHero(string id)
+    {
+        if (_settings == null || _heroes.ContainsKey(id)) return;
+        var look = Heroes.HeroLook.For(id);
+        if (look.Id != id) return;
+        var w = new Heroes.HeroWindow(_settings, look);
+        w.SendHome += hid => SetHero(hid, false);
+        w.Closed += (_, _) => _heroes.Remove(id);
+        _heroes[id] = w;
+        w.Show();
+    }
+
+    /// Put a hero on the desktop or send it home.
+    public void SetHero(string id, bool on)
+    {
+        if (_settings == null) return;
+        if (on) { ShowHero(id); if (!_settings.Heroes.Contains(id)) _settings.Heroes.Add(id); }
+        else { if (_heroes.TryGetValue(id, out var w)) w.Close(); _settings.Heroes.Remove(id); }
+        _settings.Save();
+    }
+
+    public void SetCharactersOnWindows(bool on)
+    {
+        if (_settings == null) return;
+        _settings.CharactersOnWindows = on;
+        Stage.Ledges.UseWindows = on;
+        _settings.Save();
+    }
+
+    public void SetHeroSpar(bool on)
+    {
+        if (_settings == null) return;
+        _settings.HeroSpar = on;
+        Stage.Cast.SparEnabled = on;
         _settings.Save();
     }
 

@@ -13,7 +13,6 @@
         <SolidColorBrush x:Key="Card" Color="#17171A"/>
         <SolidColorBrush x:Key="CardHover" Color="#1F1F23"/>
         <SolidColorBrush x:Key="CardEdge" Color="#242428"/>
-        <SolidColorBrush x:Key="EarPink" Color="#F7A6B6"/>
         <SolidColorBrush x:Key="Track" Color="#2E2E33"/>
         <FontFamily x:Key="Icons">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
 
@@ -130,27 +129,21 @@
             </Border.Effect>
         </Border>
 
-        <Grid x:Name="Ears" HorizontalAlignment="Center" VerticalAlignment="Top" Height="20" IsHitTestVisible="False"
-              Width="{Binding ActualWidth, ElementName=Island}" Margin="0,6,0,0">
-            <Grid x:Name="EarL" Width="30" Height="20" HorizontalAlignment="Left" VerticalAlignment="Top" RenderTransformOrigin="0.5,1">
-                <Grid.RenderTransform><TransformGroup><ScaleTransform x:Name="EarLScale"/><RotateTransform x:Name="EarLRot"/></TransformGroup></Grid.RenderTransform>
-                <Path Fill="Black" Data="M0,20 Q5.5,10.5 10.4,3.4 Q15,-1.5 19.6,3.4 Q24.5,10.5 30,20 Z"/>
-                <Path Fill="{StaticResource EarPink}" Opacity="0.9" Data="M8.5,16 Q11.3,10.5 13.4,6.8 Q15,4.6 16.6,6.8 Q18.7,10.5 21.5,16 Z"/>
-            </Grid>
-            <Grid x:Name="EarR" Width="30" Height="20" HorizontalAlignment="Right" VerticalAlignment="Top" RenderTransformOrigin="0.5,1">
-                <Grid.RenderTransform><TransformGroup><ScaleTransform x:Name="EarRScale"/><RotateTransform x:Name="EarRRot"/></TransformGroup></Grid.RenderTransform>
-                <Path Fill="Black" Data="M0,20 Q5.5,10.5 10.4,3.4 Q15,-1.5 19.6,3.4 Q24.5,10.5 30,20 Z"/>
-                <Path Fill="{StaticResource EarPink}" Opacity="0.9" Data="M8.5,16 Q11.3,10.5 13.4,6.8 Q15,4.6 16.6,6.8 Q18.7,10.5 21.5,16 Z"/>
-            </Grid>
-        </Grid>
-
-        <Border x:Name="Island" Width="190" Height="34" CornerRadius="17" Background="Black"
+        <Border x:Name="Island" Width="190" Height="34" CornerRadius="17" Background="Black" BorderThickness="1"
                 HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,6,0,0"
                 MouseEnter="Island_MouseEnter" MouseLeave="Island_MouseLeave"
                 MouseLeftButtonUp="Island_MouseLeftButtonUp" AllowDrop="True"
                 PreviewMouseLeftButtonDown="Island_PreviewDown" PreviewMouseMove="Island_PreviewMove"
                 PreviewMouseLeftButtonUp="Island_PreviewUp" MouseWheel="Island_MouseWheel" MouseDown="Island_MouseDown"
                 DragEnter="Island_DragEnter" DragOver="Island_DragOver" DragLeave="Island_DragLeave" Drop="Island_Drop">
+            <!-- a hairline of light along the top edge, fading out: reads as glass, not a flat black blob -->
+            <Border.BorderBrush>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                    <GradientStop Color="#33FFFFFF" Offset="0"/>
+                    <GradientStop Color="#0DFFFFFF" Offset="0.35"/>
+                    <GradientStop Color="#05FFFFFF" Offset="1"/>
+                </LinearGradientBrush>
+            </Border.BorderBrush>
             <Grid x:Name="Body" ClipToBounds="True">
 
                 <!-- ═════════ COMPACT PILL ═════════ -->
@@ -176,7 +169,7 @@
                         </Border>
                     </Grid>
 
-                    <local:CatFace x:Name="CompactCat" Grid.Column="1" Width="34" Height="28" Mood="Sleep" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="10,0"/>
+                    <local:IslandOrb x:Name="CompactOrb" Grid.Column="1" Width="9" Height="9" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="10,0"/>
                     <TextBlock x:Name="CompactCenter" Grid.Column="1" Margin="12,0" MaxWidth="300" FontSize="12.5"
                                VerticalAlignment="Center" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis">
                         <TextBlock.RenderTransform><TranslateTransform x:Name="CompactCenterShift"/></TextBlock.RenderTransform>
@@ -245,12 +238,12 @@
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
 
-                    <!-- header: cat + title, back button inside a widget -->
+                    <!-- header: light + title, back button inside a widget -->
                     <Grid>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <Button x:Name="BackBtn" Style="{StaticResource TinyBtn}" Content="&#xE72B;" FontSize="12" Visibility="Collapsed"
                                     Margin="-4,0,2,0" Click="Back_Click"/>
-                            <local:CatFace x:Name="HdrCat" Width="32" Height="27" Mood="Awake" Margin="-2,0,6,0"/>
+                            <local:IslandOrb x:Name="HdrOrb" Width="10" Height="10" Margin="4,0,11,0" VerticalAlignment="Center"/>
                             <TextBlock x:Name="HdrTitle" FontSize="14.5" FontWeight="SemiBold" VerticalAlignment="Center"
                                        FontFamily="Segoe UI Variable Display, Segoe UI"/>
                         </StackPanel>

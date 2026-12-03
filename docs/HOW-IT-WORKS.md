@@ -39,7 +39,7 @@ flowchart LR
 ### Windows: `windows/`
 - **DynamicIsland.exe** is a WPF app on .NET 8, targeting Windows 10 2004 or later for its WinRT APIs. One process runs:
   - the island window
-  - the desktop cat
+  - the desktop characters (the cat and the heroes)
   - Cat Center
   - the taskbar replacement
   - the banners
@@ -50,6 +50,8 @@ flowchart LR
 - **The sign-in tile** (`FaceSignIn/`) is a Windows *credential provider*: a COM DLL on .NET Framework 4.8 that Windows' LogonUI loads on the lock and sign-in screens. It runs as SYSTEM, so it's installed to `C:\Program Files\DynamicIsland\FaceSignIn` where only administrators can change it.
 - **FaceHelper.exe** (`FaceHelper/`) does the camera work for the tile in a separate process. If it crashes, the sign-in screen keeps working. It also performs the few admin-only jobs, such as installing the tile and trusting a phone, behind a UAC prompt.
 - **Face recognition** uses OpenCV's **YuNet** detector and **SFace** recogniser (via OpenCvSharp). It compares 128-number face embeddings by cosine similarity.
+- **Liveness** uses two **MiniFASNet** anti-spoofing models (Silent-Face-Anti-Spoofing, Apache 2.0) on 80×80 crops of the face at two scales; the face must score as real on several frames in a row. Recognition runs on a brightened copy of dark frames (gamma + CLAHE); liveness always sees the raw frame. In the dark, FaceHelper shows a white ring around the screen edges and raises laptop screen brightness through WMI, then restores it.
+- **Desktop characters** (`Cat/`) are small transparent, click-through windows. `Stage/Ledges` finds things to stand on: window tops from the window list, and card edges from a half-resolution look at the app in front every second or so (long, clean horizontal edges with calm space above and below). The look happens in memory only and is never saved. `Stage/Fx` draws powers in short-lived windows, and `Stage/Cast` pairs heroes up to spar.
 - **The installer** is an Inno Setup script (`Installer/`). It installs per user without admin rights, and adds the .NET 8 Desktop Runtime if it's missing.
 
 ### iPhone: `ios/`
@@ -260,10 +262,13 @@ Everything is changeable in Cat Center. The file is `%AppData%\DynamicIsland\set
 | `gestures` | `true` | Swipe for tracks, scroll for volume |
 | `privacyDots` | `true` | Camera and mic dots |
 
-### Desktop cat
+### Characters
 | Key | Default | Meaning |
 |---|---|---|
 | `petEnabled` | `true` | Show the desktop cat |
+| `heroes` | `[]` | Heroes on the desktop: any of `jet`, `zip`, `warden`, `boulder` |
+| `heroSpar` | `true` | Heroes sometimes spar with each other |
+| `charactersOnWindows` | `true` | Stand on window tops and on cards in the app you're using, not just the taskbar line |
 | `petColor` | `ginger` | `ginger`, `black`, `white` or `grey` |
 | `breakReminderMinutes` | `50` | Stretch reminder, `0` = off |
 
@@ -335,6 +340,8 @@ Everything is changeable in Cat Center. The file is `%AppData%\DynamicIsland\set
 | `faceMatchThreshold` | `0.42` | Higher is stricter |
 | `cameraIndex` | `0` | Which camera |
 | `faceTurnFlip` | `false` | Swap left and right if it always asks the wrong way |
+| `faceRequireTurn` | `false` | Also ask for a head turn, on top of the anti-spoofing check |
+| `faceScreenLight` | `true` | Light your face with the screen in the dark |
 
 ### Updates
 | Key | Default | Meaning |

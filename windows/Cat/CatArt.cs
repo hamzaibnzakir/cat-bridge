@@ -31,6 +31,23 @@ public static class CatArt
         return nb;
     }
 
+    static readonly System.Collections.Generic.Dictionary<Color, Brush> Shades = new();
+
+    /// The fur with soft light from the top left: lighter on top, deeper toward the edges.
+    public static Brush Shade(CatPalette p)
+    {
+        if (Shades.TryGetValue(p.Fur, out var b)) return b;
+        Color Mix(Color a, Color c, double t) => Color.FromRgb((byte)(a.R + (c.R - a.R) * t), (byte)(a.G + (c.G - a.G) * t), (byte)(a.B + (c.B - a.B) * t));
+        var g = new RadialGradientBrush(new GradientStopCollection
+        {
+            new GradientStop(Mix(p.Fur, Colors.White, 0.22), 0),
+            new GradientStop(p.Fur, 0.55),
+            new GradientStop(Mix(p.Fur, p.FurDark, 0.75), 1),
+        }) { GradientOrigin = new Point(0.35, 0.28), Center = new Point(0.42, 0.38), RadiusX = 0.75, RadiusY = 0.75 };
+        g.Freeze();
+        return Shades[p.Fur] = g;
+    }
+
     static Pen P(Color c, double w, double opacity = 1)
     {
         var p = new Pen(B(c, opacity), w) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round };
@@ -70,7 +87,7 @@ public static class CatArt
         Ear(1, 0);
 
         // head
-        dc.DrawEllipse(B(p.Fur), outline, c, r, r * 0.88);
+        dc.DrawEllipse(Shade(p), outline, c, r, r * 0.88);
         // forehead stripes (tabby touch)
         var stripe = P(p.FurDark, ow * 1.1);
         dc.DrawLine(stripe, new Point(c.X + lx * 0.4, c.Y - 0.82 * r), new Point(c.X + lx * 0.4, c.Y - 0.58 * r));

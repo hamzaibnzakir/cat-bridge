@@ -38,6 +38,19 @@ public sealed class TrayIcon : IDisposable
             colors.DropDownItems.Add(item);
         }
         menu.Items.Add(colors);
+        var heroes = new WF.ToolStripMenuItem("Heroes");
+        foreach (var h in Heroes.HeroLook.All)
+        {
+            var item = new WF.ToolStripMenuItem(h.Name + " (" + h.Title.ToLowerInvariant() + ")") { Checked = app.HeroVisible(h.Id) };
+            item.Click += (_, _) => { app.SetHero(h.Id, !app.HeroVisible(h.Id)); item.Checked = app.HeroVisible(h.Id); };
+            heroes.DropDownItems.Add(item);
+        }
+        heroes.DropDownOpening += (_, _) =>
+        {
+            int i = 0;
+            foreach (WF.ToolStripMenuItem item in heroes.DropDownItems) item.Checked = app.HeroVisible(Heroes.HeroLook.All[i++].Id);
+        };
+        menu.Items.Add(heroes);
 
         var phone = new WF.ToolStripMenuItem("iPhone");
         phone.DropDownItems.Add("Set up / pair…", null, (_, _) => Center.CenterWindow.Open(w, "iphone"));

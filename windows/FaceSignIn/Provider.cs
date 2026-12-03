@@ -156,7 +156,7 @@ namespace DynamicIsland.FaceSignIn
 
     static class Fields
     {
-        public const uint Tile = 0, Label = 1, Title = 2, Feed = 3, Status = 4, UsePassword = 5, Password = 6, Submit = 7, UsePhone = 8;
+        public const uint Tile = 0, Label = 1, Title = 2, Feed = 3, Status = 4, UsePassword = 5, Password = 6, Submit = 7, UsePhone = 8, ScanAgain = 9;
         const string CPFG_CREDENTIAL_PROVIDER_LOGO = "2d837775-f6cd-464e-a745-482fd0b47493";
         const string CPFG_CREDENTIAL_PROVIDER_LABEL = "286bbff3-bad4-438f-b007-79b7267c3d48";
         const string CPFG_LOGON_PASSWORD_GUID = "60624cfa-a477-47b1-8a8e-3a4a19981827";
@@ -172,6 +172,7 @@ namespace DynamicIsland.FaceSignIn
             new FieldDef(_CREDENTIAL_PROVIDER_FIELD_TYPE.CPFT_PASSWORD_TEXT, "Password", CPFG_LOGON_PASSWORD_GUID),
             new FieldDef(_CREDENTIAL_PROVIDER_FIELD_TYPE.CPFT_SUBMIT_BUTTON, "Submit"),
             new FieldDef(_CREDENTIAL_PROVIDER_FIELD_TYPE.CPFT_COMMAND_LINK, "Unlock with my iPhone"),
+            new FieldDef(_CREDENTIAL_PROVIDER_FIELD_TYPE.CPFT_COMMAND_LINK, "Scan my face again"),
         };
     }
 }

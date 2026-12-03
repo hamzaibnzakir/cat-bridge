@@ -11,7 +11,9 @@ namespace DynamicIsland.FaceSignIn
     /// <summary>
     /// The Cat Face tile. When selected it starts FaceHelper.exe (a separate process, so a camera or model crash
     /// can't take the sign-in screen down), shows its prompts, and signs you in when your face passes.
-    /// Two failed tries, a missing camera or a timeout → the password box appears right in the tile.
+    /// There's no try limit: the helper keeps looking while the tile shows, and pauses after 45 s without a face to
+    /// save power ("Scan my face again" starts it again). A missing camera → the password box appears in the tile.
+    /// "Use my password instead" is always there.
     /// </summary>
     [ComVisible(true)]
     [ClassInterface(ClassInterfaceType.None)]
@@ -28,7 +30,8 @@ namespace DynamicIsland.FaceSignIn
 
         string _status = "Look at the camera to sign in";
         string _typed = "";
-        bool _showPassword, _faceOk, _usedTyped;
+        bool _showPassword, _faceOk, _usedTyped, _idle;
+        int _restarts;
 
         internal bool ReadyToSubmit => _faceOk;
 
@@ -47,7 +50,7 @@ namespace DynamicIsland.FaceSignIn
             _feedTimer = new Timer(_ => { var f = LockFeed.Read(); _provider.Ui.Post(() => UpdateFeed(f)); }, null, 5000, 5000);
             return HR.S_OK;
         }
-        public int UnAdvise() { _feedTimer?.Dispose(); _feedTimer = null; _ev = null; StopHelper(); return HR.S_OK; }
+        public int UnAdvise() { _feedTimer?.Dispose(); _feedTimer = null; _wakeTimer?.Dispose(); _wakeTimer = null; _ev = null; StopHelper(); return HR.S_OK; }
 
         // ───────── "while you were away" line (written by the Dynamic Island app) ─────────
 
@@ -71,6 +74,7 @@ namespace DynamicIsland.FaceSignIn
         public int SetSelected(out int pbAutoLogon)
         {
             pbAutoLogon = _faceOk ? 1 : 0;
+            _restarts = 0;
             if (!_faceOk && !_showPassword) StartHelper();
             return HR.S_OK;
         }
@@ -101,6 +105,7 @@ namespace DynamicIsland.FaceSignIn
                     if (_showPassword) i = _CREDENTIAL_PROVIDER_FIELD_INTERACTIVE_STATE.CPFIS_FOCUSED;
                     break;
                 case Fields.UsePhone: s = _provider.Phone != null ? _CREDENTIAL_PROVIDER_FIELD_STATE.CPFS_DISPLAY_IN_SELECTED_TILE : _CREDENTIAL_PROVIDER_FIELD_STATE.CPFS_HIDDEN; break;
+                case Fields.ScanAgain: s = _idle && !_faceOk ? _CREDENTIAL_PROVIDER_FIELD_STATE.CPFS_DISPLAY_IN_SELECTED_TILE : _CREDENTIAL_PROVIDER_FIELD_STATE.CPFS_HIDDEN; break;
                 case Fields.Submit: s = _showPassword ? _CREDENTIAL_PROVIDER_FIELD_STATE.CPFS_DISPLAY_IN_SELECTED_TILE : _CREDENTIAL_PROVIDER_FIELD_STATE.CPFS_HIDDEN; break;
                 default: s = _CREDENTIAL_PROVIDER_FIELD_STATE.CPFS_HIDDEN; return HR.E_INVALIDARG;
             }
@@ -116,6 +121,7 @@ namespace DynamicIsland.FaceSignIn
                 case Fields.Feed: ppsz = _feed; return HR.S_OK;
                 case Fields.UsePassword: ppsz = "Use my password instead"; return HR.S_OK;
                 case Fields.UsePhone: ppsz = "Unlock with my iPhone"; return HR.S_OK;
+                case Fields.ScanAgain: ppsz = "Scan my face again"; return HR.S_OK;
                 case Fields.Password: ppsz = _typed; return HR.S_OK;
                 default: ppsz = ""; return HR.E_INVALIDARG;
             }
@@ -143,6 +149,12 @@ namespace DynamicIsland.FaceSignIn
 
         public int CommandLinkClicked(uint id)
         {
+            if (id == Fields.ScanAgain)
+            {
+                _restarts = 0;
+                StartHelper();
+                return HR.S_OK;
+            }
             if (id == Fields.UsePhone)
             {
                 if (_provider.Phone == null) { SetStatus("No iPhone is set up to unlock this PC yet."); return HR.S_OK; }
@@ -223,6 +235,7 @@ namespace DynamicIsland.FaceSignIn
         {
             StopHelper();
             int gen = Interlocked.Increment(ref _generation);
+            SetIdle(false);
             SetStatus("Waking up the camera…");
             try
             {
@@ -230,7 +243,7 @@ namespace DynamicIsland.FaceSignIn
                 {
                     StartInfo = new ProcessStartInfo(HelperPath, "--verify")
                     {
-                        UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true,
+                        UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardInput = true,
                         WorkingDirectory = Path.GetDirectoryName(HelperPath),
                     },
                 };
@@ -270,6 +283,8 @@ namespace DynamicIsland.FaceSignIn
                                 SetStatus("Welcome back!");
                                 _provider.RaiseCredentialsChanged(); // LogonUI re-asks, sees auto-logon, calls GetSerialization
                             }
+                            else if (what == "idle") { SetStatus("Face unlock is paused to save power."); SetIdle(true); }
+                            else if (what == "stopped") { }
                             else ShowPassword(why);
                         });
                         break;
@@ -277,15 +292,49 @@ namespace DynamicIsland.FaceSignIn
                 }
             }
             catch (Exception ex) { Log.Write("read helper: " + ex); }
-            if (!gotResult) _provider.Ui.Post(() => { if (gen == _generation && !_faceOk) ShowPassword("Cat Face stopped unexpectedly. Type your password."); });
+            if (!gotResult) _provider.Ui.Post(() =>
+            {
+                if (gen != _generation || _faceOk) return;
+                // the helper crashed: try once more before falling back to the password
+                if (++_restarts <= 1) { Log.Write("helper exited without a result; restarting"); StartHelper(); }
+                else ShowPassword("Cat Face stopped unexpectedly. Type your password.");
+            });
         }
 
+        /// Asks the helper to stop by closing its input (so it turns the screen light off and restores the brightness),
+        /// and only kills it if it hasn't gone after a moment.
         internal void StopHelper()
         {
             Interlocked.Increment(ref _generation);
             var p = _helper; _helper = null;
-            try { if (p != null && !p.HasExited) p.Kill(); } catch { }
-            try { p?.Dispose(); } catch { }
+            if (p == null) return;
+            try { p.StandardInput.Close(); } catch { }
+            ThreadPool.QueueUserWorkItem(_ =>
+            {
+                try { if (!p.WaitForExit(1500)) p.Kill(); } catch { }
+                try { p.Dispose(); } catch { }
+            });
+        }
+
+        Timer _wakeTimer;
+
+        /// While paused, any key press or touch of the touchpad starts looking for your face again.
+        void SetIdle(bool idle)
+        {
+            if (_idle == idle) return;
+            _idle = idle;
+            _wakeTimer?.Dispose(); _wakeTimer = null;
+            if (idle)
+            {
+                uint since = Native.LastInput();
+                _wakeTimer = new Timer(_ =>
+                {
+                    if (Native.LastInput() == since) return;
+                    _provider.Ui.Post(() => { if (_idle && !_faceOk && !_showPassword && _ev != null) { _restarts = 0; StartHelper(); } });
+                }, null, 1000, 700);
+            }
+            try { _ev?.SetFieldState(this, Fields.ScanAgain, idle ? _CREDENTIAL_PROVIDER_FIELD_STATE.CPFS_DISPLAY_IN_SELECTED_TILE : _CREDENTIAL_PROVIDER_FIELD_STATE.CPFS_HIDDEN); }
+            catch (Exception ex) { Log.Write("SetIdle: " + ex); }
         }
 
         /// A trusted iPhone signed this PC's challenge after Face ID: sign in with the saved credential.

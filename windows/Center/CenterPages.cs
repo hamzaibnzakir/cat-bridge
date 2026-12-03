@@ -637,17 +637,32 @@ public sealed partial class CenterWindow
     void CatPage()
     {
         Add(Section(
-            Row("Show the desktop cat", "It walks on your taskbar line, naps when you're away, and never gets in the way of clicks.", Toggle(TheApp.PetVisible, _ => TheApp.TogglePet()), ""),
-            Row("Coat", null, Segmented(new[] { ("ginger", "Ginger"), ("black", "Black"), ("white", "White"), ("grey", "Grey") }, _s.PetColor, v => TheApp.SetPetColor(v)), ""),
-            Row("Stretch reminder", "The cat nudges you to take a break after this much continuous work.", Segmented(new[] { ("0", "Off"), ("30", "30 min"), ("50", "50 min"), ("90", "90 min") }, Nearest(_s.BreakReminderMinutes, 0, 30, 50, 90), v => { _s.BreakReminderMinutes = int.Parse(v); Save(); }), "")));
-        Add(Caps("Things the cat does"));
+            Row("Show the desktop cat", "It wanders over your taskbar line, windows and web pages, naps when you're away, and never gets in the way of clicks.", Toggle(TheApp.PetVisible, _ => TheApp.TogglePet()), "\uED54"),
+            Row("Coat", null, Segmented(new[] { ("ginger", "Ginger"), ("black", "Black"), ("white", "White"), ("grey", "Grey") }, _s.PetColor, v => TheApp.SetPetColor(v)), ""),
+            Row("Stretch reminder", "The cat nudges you to take a break after this much continuous work.", Segmented(new[] { ("0", "Off"), ("30", "30 min"), ("50", "50 min"), ("90", "90 min") }, Nearest(_s.BreakReminderMinutes, 0, 30, 50, 90), v => { _s.BreakReminderMinutes = int.Parse(v); Save(); }), "")));
+
+        Add(Caps("Heroes"));
+        var glyphs = new Dictionary<string, string> { ["jet"] = "\uE709", ["zip"] = "\uE945", ["warden"] = "\uE734", ["boulder"] = "\uE7EE" };
+        Add(Section(Heroes.HeroLook.All.Select(h =>
+            (UIElement)Row(h.Name + "  ·  " + h.Title, h.Blurb, Toggle(TheApp.HeroVisible(h.Id), v => TheApp.SetHero(h.Id, v)), glyphs.GetValueOrDefault(h.Id, "\uE734"))).ToArray()));
+        Add(T("Turn on as many as you like: one hero, or the whole team together.", 12, Dim, null, true, new Thickness(4, 8, 0, 0)));
+
+        Add(Caps("How they behave"));
+        Add(Section(
+            Row("Walk on windows and web pages", "Characters stand on the tops of your windows and on cards, images and panels in the app you're using, ride along when you move a window, and jump between them. Off = only the taskbar line.",
+                Toggle(_s.CharactersOnWindows, v => TheApp.SetCharactersOnWindows(v)), "\uE737"),
+            Row("Let the heroes spar", "Now and then two heroes have a friendly fight: beams, lightning, portals and shockwaves. Nobody gets hurt.",
+                Toggle(_s.HeroSpar, v => TheApp.SetHeroSpar(v)), "\uE7FC")));
+
+        Add(Caps("Things you can do"));
         Add(Box(new StackPanel
         {
             Children =
             {
-                T("• Click it for a menu: focus timer, play/pause, open the island, find my iPhone.", 13, Dim),
-                T("• Drag it anywhere. Drop files on it to put them on the shelf.", 13, Dim, null, true, new Thickness(0, 6, 0, 0)),
-                T("• It looks up for notifications, and gets sleepy when your battery is low.", 13, Dim, null, true, new Thickness(0, 6, 0, 0)),
+                T("• Rest the cursor on a character, then click it: the cat has your shortcuts, a hero can show off its powers, spar with another hero or go somewhere else.", 13, Dim),
+                T("• Drag any character and let go to throw it. Flyers catch themselves in mid-air.", 13, Dim, null, true, new Thickness(0, 6, 0, 0)),
+                T("• Drop files on the cat to put them on the shelf. Hold the cursor still just above it and it may pounce.", 13, Dim, null, true, new Thickness(0, 6, 0, 0)),
+                T("• Everyone hides during full-screen videos and games, and naps when you step away.", 13, Dim, null, true, new Thickness(0, 6, 0, 0)),
             }
         }));
     }
@@ -744,13 +759,31 @@ public sealed partial class CenterWindow
         rows.Add(Pad(T("Your iPhone keeps a key in its Secure Enclave that only works after Face ID. The lock screen checks its signature itself, so nothing else on this PC can fake an unlock. It works while you're signed in and the PC is locked; after a restart, sign in once with Cat Face or your password.", 12.5, Dim)));
         Add(Section(rows.ToArray()));
 
+        // ── how it checks ──
+        Add(Caps("How it checks it's you"));
+        var applied = T("", 12.5, Dim);
+        async void Apply()
+        {
+            _s.Save();
+            if (!FaceId.FaceSignInWindow.Installed) return;
+            applied.Text = "Updating the sign-in screen (one admin prompt)…"; applied.Foreground = Dim;
+            var (ok, msg) = await FaceId.FaceSignInWindow.Refresh(_s);
+            applied.Text = ok ? "Saved. The sign-in screen uses it now." : "Not updated: " + msg; applied.Foreground = ok ? Green : Red;
+        }
+        Add(Section(
+            Row("Also ask me to turn my head", "Off: just look at the camera. A built-in anti-spoofing check tells your face from a photo or a screen. On: you also turn your head when asked, which is stricter.",
+                Toggle(_s.FaceRequireTurn, v => { _s.FaceRequireTurn = v; Apply(); }), "\uE8D4"),
+            Row("Light up the screen in the dark", "A webcam can't see in the dark (iPhones use an infrared light). In a dark room, a white ring lights your face from the screen for a moment.",
+                Toggle(_s.FaceScreenLight, v => { _s.FaceScreenLight = v; Apply(); }), "\uE706"),
+            Pad(applied)));
+
         Add(Caps("How it keeps you safe"));
         Add(Box(new StackPanel
         {
             Children =
             {
-                T("• It checks that you're really there: turn your head when asked, then look back.", 13, Dim),
-                T("• Two failed tries and it asks for your password instead.", 13, Dim, null, true, new Thickness(0, 6, 0, 0)),
+                T("• It checks that you're really there: an anti-spoofing model rejects photos and screens. If it's too dark to be sure, it asks you to turn your head.", 13, Dim),
+                T("• No try limit: it keeps looking while the sign-in screen shows, and pauses after 45 seconds without a face to save power. Touch any key to start again.", 13, Dim, null, true, new Thickness(0, 6, 0, 0)),
                 T("• Your password, PIN and other sign-in options always stay available.", 13, Dim, null, true, new Thickness(0, 6, 0, 0)),
             }
         }));

@@ -53,5 +53,18 @@ namespace DynamicIsland.FaceSignIn
         [StructLayout(LayoutKind.Sequential)]
         public struct BITMAPINFOHEADER { public int biSize, biWidth, biHeight; public short biPlanes, biBitCount; public int biCompression, biSizeImage, biXPelsPerMeter, biYPelsPerMeter, biClrUsed, biClrImportant; }
         [DllImport("gdi32.dll")] public static extern IntPtr CreateDIBSection(IntPtr hdc, ref BITMAPINFOHEADER bmi, uint usage, out IntPtr bits, IntPtr section, uint offset);
+    
+        [StructLayout(LayoutKind.Sequential)]
+        internal struct LASTINPUTINFO { public uint cbSize; public uint dwTime; }
+
+        [DllImport("user32.dll")]
+        internal static extern bool GetLastInputInfo(ref LASTINPUTINFO plii);
+
+        /// Tick count of the last keyboard or mouse input in this session (works on the sign-in screen too).
+        internal static uint LastInput()
+        {
+            var i = new LASTINPUTINFO { cbSize = (uint)Marshal.SizeOf(typeof(LASTINPUTINFO)) };
+            return GetLastInputInfo(ref i) ? i.dwTime : 0;
+        }
     }
 }

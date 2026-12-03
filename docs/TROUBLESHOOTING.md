@@ -117,11 +117,24 @@ That's by design: after a restart, sign in once with Cat Face or your password. 
 Set it up again from the iPhone app (Settings → Unlock laptop with Face ID → **Set up**) and press **Allow** on the laptop after checking the 6-digit code.
 
 **Cat Face asks me to turn the wrong way.**
-Turn on `FaceTurnFlip` in settings.json (some cameras mirror the image).
+Only if you turned on *Also ask me to turn my head*. Turn on `FaceTurnFlip` in settings.json (some cameras mirror the image).
+
+**Cat Face says "camera stopped capturing", or takes long to start.**
+Update to 2.5.0 and accept **Update Cat Face on the sign-in screen**. The camera now opens with the faster driver first and reopens itself if it stalls.
+
+**Cat Face says "Face unlock is paused to save power".**
+Nobody was in front of the camera for a while. Touch any key or the mouse, or click **Scan my face again**.
+
+**Cat Face doesn't work in the dark.**
+Make sure *Light up the screen in the dark* is on (Cat Center → Face unlock). On a desktop monitor, Windows can't raise the brightness, so turn the monitor up. In a pitch-black room it falls back to asking you to turn your head.
+
+**Cat Face says it looks like a photo or a screen, but it's really me.**
+Strong light behind you or a very blurry camera can do this. Face the light, wipe the lens, and try again; it keeps trying.
 
 **Cat Face doesn't recognise me.**
 - Re-do **Set up my face** in the light you usually sit in.
 - If the laptop has more than one camera, set `CameraIndex` to 1.
+- In very dark rooms, see the next question.
 - *Let desktop apps access your camera* must be on in Windows Settings.
 
 **Cat Face says my password is wrong after I changed it.**

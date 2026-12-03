@@ -24,6 +24,12 @@ public sealed class AppSettings
     public bool PetEnabled { get; set; } = true;
     /// <summary>ginger | black | white | grey</summary>
     public string PetColor { get; set; } = "ginger";
+    /// <summary>Heroes on the desktop besides the cat: jet, zip, warden, boulder.</summary>
+    public List<string> Heroes { get; set; } = new();
+    /// <summary>Heroes sometimes spar with each other.</summary>
+    public bool HeroSpar { get; set; } = true;
+    /// <summary>Characters stand on window tops and the cards of the page you're using, not just the taskbar line.</summary>
+    public bool CharactersOnWindows { get; set; } = true;
     /// <summary>The cat reminds you to stretch after this many minutes of continuous work. 0 = off.</summary>
     public int BreakReminderMinutes { get; set; } = 50;
 
@@ -131,6 +137,14 @@ public sealed class AppSettings
     public int CameraIndex { get; set; } = 0;
     /// <summary>Set true if the "turn left/right" check always asks for the opposite direction on your camera.</summary>
     public bool FaceTurnFlip { get; set; } = false;
+    /// <summary>Always ask for a head turn too (extra secure). Off: just look at the camera; an anti-spoofing check tells you from a photo.</summary>
+    public bool FaceRequireTurn { get; set; } = false;
+    /// <summary>In the dark, light your face with a white ring around the screen at full brightness.</summary>
+    public bool FaceScreenLight { get; set; } = true;
+
+    /// <summary>The settings the sign-in screen's face check reads (written to its config.txt on install or refresh).</summary>
+    public string FaceSignInConfig() =>
+        $"camera={CameraIndex} threshold={FaceMatchThreshold.ToString(System.Globalization.CultureInfo.InvariantCulture)} flip={(FaceTurnFlip ? 1 : 0)} turn={(FaceRequireTurn ? 1 : 0)} light={(FaceScreenLight ? 1 : 0)}";
     public bool LyricsInPill { get; set; } = true;
     public bool ShowVolumeOsd { get; set; } = true;
     public bool ShowBrightnessOsd { get; set; } = true;

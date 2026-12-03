@@ -4,8 +4,12 @@ using System.Linq;
 
 namespace DynamicIsland.FaceId;
 
-/// <summary>What the camera saw in one frame (yaw &gt; 0 = nose toward image-right in the un-mirrored frame).</summary>
-public sealed record FaceObs(DateTime T, int FaceCount, double Similarity, double Yaw, double CenterX, double CenterY, double EyeDist)
+/// <summary>
+/// What the camera saw in one frame (yaw &gt; 0 = nose toward image-right in the un-mirrored frame).
+/// Live: anti-spoofing score 0–1 (real face vs photo or screen), −1 when unavailable. Light: the face's brightness 0–255.
+/// </summary>
+public sealed record FaceObs(DateTime T, int FaceCount, double Similarity, double Yaw, double CenterX, double CenterY, double EyeDist,
+                             double Live = -1, double Light = 128)
 {
     public bool HasFace => FaceCount > 0;
 }
@@ -13,17 +17,24 @@ public sealed record FaceObs(DateTime T, int FaceCount, double Similarity, doubl
 public enum VerifyStep { FindFace, Identify, Turn, ReturnCenter, Confirm, Passed, AttemptFailed, NeedPassword }
 
 /// <summary>
-/// Face check with a liveness challenge. Pure logic (no camera) so every scenario is unit-tested.
+/// The face check. Pure logic (no camera) so every scenario can be tested.
+/// Quick (the default): look at the camera. ≥3 consecutive frames that match AND that the anti-spoofing models
+/// call a real face (Live ≥ LiveThreshold) pass straight away; no head turn. A face that keeps scoring as a photo
+/// or screen fails the attempt.
+/// Head turn (RequireTurn, or as a fallback when it's too dark to tell a face from a photo, or the anti-spoofing
+/// models are missing):
 ///  1. Identify: facing the camera, ≥3 consecutive frames at or above the match threshold.
 ///  2. Turn: a random direction; a flat photo can't turn its head.
 ///  3. Back to centre, then confirm identity again, so a different face can't be swapped in after the turn.
-///  The same tracked face must stay in view throughout; a jump or a lost face restarts the check.
-///  Two failed attempts → NeedPassword.
+/// The same tracked face must stay in view throughout; a jump or a lost face restarts the check.
+/// MaxAttempts failed attempts → NeedPassword (the sign-in screen sets no limit; attempts just start again).
 /// </summary>
 public sealed class FaceVerifier
 {
     public double Threshold = 0.42;
-    public int MaxAttempts = 2;
+    public int MaxAttempts = int.MaxValue;
+    public bool RequireTurn;
+    public double LiveThreshold = 0.8, SpoofBelow = 0.5, MinLight = 25, DarkFallbackSeconds = 3.5;
     public bool FlipTurn;
     public double AttemptSeconds = 12, TurnSeconds = 6;
     public double MinEyeDist = 30, TurnYaw = 0.18;
@@ -35,8 +46,16 @@ public sealed class FaceVerifier
     public int TurnDir { get; private set; }
     public bool TooFar { get; private set; }
     public bool TooMany { get; private set; }
+    /// The face is too dark to tell from a photo: time for the screen light.
+    public bool TooDark { get; private set; }
+    /// Quick mode switched to the head turn (too dark, or no anti-spoofing models).
+    public bool TurnFallback { get; private set; }
+    /// True when the check needs a head turn right now (asked for, or as a fallback).
+    public bool UsingTurn => RequireTurn || TurnFallback;
 
     readonly Random _rng;
+    DateTime _darkSince = DateTime.MinValue;
+    int _spoofy;
     DateTime _attemptStart = DateTime.MinValue, _stepStart, _lostSince = DateTime.MinValue;
     int _good, _bad;
     (double x, double y)? _last;
@@ -51,6 +70,9 @@ public sealed class FaceVerifier
         TurnDir = _rng.Next(2) == 0 ? 1 : -1;
         Go(VerifyStep.FindFace, DateTime.MinValue);
         _attemptStart = DateTime.MinValue;
+        _darkSince = DateTime.MinValue;
+        _spoofy = 0;
+        TurnFallback = false;
     }
 
     public VerifyStep Feed(FaceObs o)
@@ -61,6 +83,7 @@ public sealed class FaceVerifier
 
         TooMany = o.FaceCount > 1;
         TooFar = o.HasFace && o.EyeDist < MinEyeDist;
+        TooDark = o.HasFace && o.Light < MinLight;
 
         if (!o.HasFace)
         {
@@ -88,8 +111,37 @@ public sealed class FaceVerifier
 
             case VerifyStep.Identify:
                 if (Math.Abs(o.Yaw) > 0.15) { _good = 0; break; }
-                if (o.Similarity >= Threshold) { _bad = 0; if (++_good >= 3) Go(VerifyStep.Turn, o.T); }
-                else { _good = 0; if (o.Similarity < Threshold - 0.12 && ++_bad >= 12) return Fail("That doesn't look like you"); }
+                if (o.Similarity < Threshold)
+                {
+                    _good = 0;
+                    if (o.Similarity < Threshold - 0.12 && ++_bad >= 12) return Fail("That doesn't look like you");
+                    break;
+                }
+                _bad = 0;
+                if (!UsingTurn)
+                {
+                    if (o.Live < 0) { TurnFallback = true; }                    // no anti-spoofing models: use the turn
+                    else if (TooDark)
+                    {
+                        // too dark to tell a face from a photo: wait for the screen light, then fall back to the turn
+                        _good = 0;
+                        if (_darkSince == DateTime.MinValue) _darkSince = o.T;
+                        if ((o.T - _darkSince).TotalSeconds >= DarkFallbackSeconds) TurnFallback = true;
+                        break;
+                    }
+                    else
+                    {
+                        _darkSince = DateTime.MinValue;
+                        if (o.Live >= LiveThreshold) { _spoofy = 0; if (++_good >= 3) Go(VerifyStep.Passed, o.T); }
+                        else
+                        {
+                            _good = 0;
+                            if (o.Live < SpoofBelow && ++_spoofy >= 10) return Fail("That looks like a photo or a screen");
+                        }
+                        break;
+                    }
+                }
+                if (++_good >= 3) Go(VerifyStep.Turn, o.T);
                 break;
 
             case VerifyStep.Turn:

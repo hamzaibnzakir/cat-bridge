@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.5.0
+- **Face unlock, next level.**
+  - **Just look at the camera.** No more turning your head: two anti-spoofing models (MiniFASNet, Apache 2.0) tell a real face from a photo or a phone screen while you sit still. Want the head turn too? Cat Center → Face unlock → *Also ask me to turn my head*.
+  - **Works in the dark.** Dark frames are brightened for recognition, and when the room is too dark the edges of the screen light up white at full brightness to light your face, like a selfie flash. The screen goes back to normal afterwards. Turn it off with *Light up the screen in the dark*.
+  - **No more "camera stopped capturing".** The camera opens with the faster driver first and reopens itself if it stalls.
+  - **No try limit.** It keeps looking until it recognises you. After 45 seconds with nobody in front of the camera it pauses to save power; touch a key or the mouse, or click the new **Scan my face again**, and it's back.
+  - Cat Bridge offers a one-click update for the sign-in tile, with no need to type your password again.
+- **Heroes join the cat.** Four original heroes with their own powers, and you choose who's on screen (one, several or all) in Cat Center → **Characters** or the tray menu:
+  - **Jet**, an armoured flyer with boot thrusters, palm beams and micro-missiles
+  - **Zip**, a speedster who leaves afterimages and lightning trails
+  - **Warden**, a mystic who levitates, opens portals, casts bolts and raises shields
+  - **Boulder**, a strongman with huge leaps, ground-pound shockwaves and thrown rocks
+  - Click one to see its powers, send it somewhere else, or start a sparring match. Now and then two heroes spar by themselves, with comic-book POWs. Nobody gets hurt. Turn it off with *Let the heroes spar*.
+- **Characters stand on anything flat:** the taskbar line, the tops of your windows, and the cards, images and panels of the page you're reading. They ride along when you move a window and jump from one to another.
+- **A livelier cat:** a softly shaded new look; it stretches, washes its paw, hops between windows, pounces on a still pointer, and runs off when the heroes get noisy. Throw it and it flies.
+- **A cleaner island:** the cat ears and face are gone. The island now has a fine edge of light and a small breathing light in your accent colour.
+
 ## 2.4.4
 - **"Share screen with laptop" works when tapped.** iOS's picker button was sized before it had been laid out, so it ended up with no size and taps never reached it. Now the visible button presses the picker's own button, and the picker fills its area after layout.
 - The missing-extension warning names Sideloadly's "Remove App Extensions (PlugIns)" option.

@@ -10,7 +10,7 @@ using System.Windows.Threading;
 
 namespace DynamicIsland;
 
-/// <summary>Widget home, page navigation, cat ears and the bridge to the desktop cat.</summary>
+/// <summary>Widget home, page navigation and the bridge to the desktop characters.</summary>
 public partial class IslandWindow
 {
     // ───────── events the desktop cat listens to ─────────
@@ -72,37 +72,6 @@ public partial class IslandWindow
         var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
         PagesShift.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(_tab == "home" ? -10 : 10, 0, d) { EasingFunction = ease });
         Pages.BeginAnimation(OpacityProperty, new DoubleAnimation(0.35, 1, d));
-    }
-
-    // ───────── cat ears ─────────
-
-    void PlaceEars()
-    {
-        double h = Island.ActualHeight;
-        double radius = Math.Min(h / 2, 32);
-        double inset = Math.Max(8, radius * 0.5);
-        EarL.Margin = new Thickness(inset, 0, 0, 0);
-        EarR.Margin = new Thickness(0, 0, inset, 0);
-        double scale = h > 60 ? 1.18 : 1;
-        EarLScale.ScaleX = EarLScale.ScaleY = EarRScale.ScaleX = EarRScale.ScaleY = scale;
-    }
-
-    readonly DispatcherTimer _earTimer = new();
-
-    void StartEarTwitch()
-    {
-        _earTimer.Tick += (_, _) =>
-        {
-            _earTimer.Interval = TimeSpan.FromSeconds(Random.Shared.Next(5, 13));
-            bool left = Random.Shared.Next(2) == 0;
-            var rot = left ? EarLRot : EarRRot;
-            var a = new DoubleAnimationUsingKeyFrames { Duration = TimeSpan.FromMilliseconds(360) };
-            a.KeyFrames.Add(new EasingDoubleKeyFrame(left ? -16 : 16, KeyTime.FromPercent(0.35)));
-            a.KeyFrames.Add(new EasingDoubleKeyFrame(0, KeyTime.FromPercent(1), new SpringEase { Damping = 7, Frequency = 14 }));
-            rot.BeginAnimation(RotateTransform.AngleProperty, a);
-        };
-        _earTimer.Interval = TimeSpan.FromSeconds(4);
-        _earTimer.Start();
     }
 
     // ───────── widget home ─────────
@@ -320,7 +289,9 @@ public partial class IslandWindow
         g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
         var art = new Border { Width = 60, Height = 60, CornerRadius = new CornerRadius(15), Background = new SolidColorBrush(Color.FromRgb(0x24, 0x24, 0x29)) };
-        var sleepy = new CatFace { Width = 40, Height = 34, Mood = FaceMood.Sleep };
+        // no artwork: a music note instead of a picture
+        var sleepy = new TextBlock { Text = "\uE8D6", FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"), FontSize = 22,
+                                     Foreground = new SolidColorBrush(Color.FromRgb(0x6A, 0x6A, 0x74)), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         art.Child = sleepy;
         g.Children.Add(art);
 
@@ -349,10 +320,9 @@ public partial class IslandWindow
             if (!has)
             {
                 title.Text = "Nothing playing";
-                sub.Text = "The cat is napping until the music starts";
+                sub.Text = "Play something and it shows up here";
                 sub.Foreground = (Brush)Resources["Dim"];
                 if (shownArt != null) { shownArt = null; art.Background = new SolidColorBrush(Color.FromRgb(0x24, 0x24, 0x29)); art.Child = sleepy; }
-                sleepy.Mood = FaceMood.Sleep;
                 return;
             }
             title.Text = m!.Title;
@@ -364,7 +334,7 @@ public partial class IslandWindow
             {
                 shownArt = m.Art;
                 if (m.Art != null) { art.Background = new ImageBrush(m.Art) { Stretch = Stretch.UniformToFill }; art.Child = null; }
-                else { art.Background = new SolidColorBrush(Color.FromRgb(0x24, 0x24, 0x29)); art.Child = sleepy; sleepy.Mood = FaceMood.Content; }
+                else { art.Background = new SolidColorBrush(Color.FromRgb(0x24, 0x24, 0x29)); art.Child = sleepy; }
             }
             fillScale.ScaleX = m.Duration > TimeSpan.Zero ? Math.Clamp(_media.EstimatedPosition / m.Duration, 0, 1) : 0;
         });

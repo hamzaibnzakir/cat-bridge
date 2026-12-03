@@ -7,7 +7,7 @@ A guide to every feature on the laptop and the iPhone, and how to use it. To ins
 - [Controls](#controls)
 - [The island as your taskbar](#the-island-as-your-taskbar)
 - [Mac-style notifications](#mac-style-notifications)
-- [The desktop cat](#the-desktop-cat)
+- [Desktop characters: the cat and the heroes](#desktop-characters-the-cat-and-the-heroes)
 - [Focus](#focus)
 - [Copy text from the screen and screenshots](#copy-text-from-the-screen-and-screenshots)
 - [Shelf and clipboard](#shelf-and-clipboard)
@@ -36,9 +36,9 @@ A guide to every feature on the laptop and the iPhone, and how to use it. To ins
 
 ## The island
 
-A black pill at the top-centre of your screen, always on top, with a cat in it.
+A black pill at the top-centre of your screen, always on top, with a fine edge of light and a small glowing light in your accent colour.
 
-- **At rest** it's a small notch with cat ears. The cat naps, and opens its eyes as your pointer comes near.
+- **At rest** it's a small notch with a softly breathing light, which brightens as your pointer comes near.
 - **While music plays** the pill widens to show the album art, the current **lyric line** (synced to the song) and a visualizer that moves with the real audio. This works with Spotify, YouTube and SoundCloud in Chrome or Edge, Apple Music, VLC, and anything else that shows up in Windows' media controls.
 - **Live activities** are short pop-ups for things that just happened:
   - volume and brightness changes
@@ -124,22 +124,40 @@ Turn on Cat Center → **Apps and taskbar** → **Hide the Windows taskbar**, an
 - **On the sign-in screen,** the Cat Face tile shows a short summary such as *3 new notifications (WhatsApp, Mail)*. Choose **Off**, **Counts** or **Details** in Cat Center → Notifications.
 - **Hide Windows' own pop-ups** (optional): *Suppress native notifications* removes each one from Windows' notification centre after the island has shown it.
 
-## The desktop cat
+## Desktop characters: the cat and the heroes
 
-A small cat that lives on top of your taskbar line.
-- It wanders, sits, swishes its tail and naps.
-- **It never gets in your way.** It never takes keyboard focus, clicks pass straight through it, and it fades when your pointer passes over.
-- **To play with it,** rest your pointer on it for a moment. It purrs (hearts!), and then you can:
-  - **Click** it for a menu: *Focus 25 min*, *Play / pause*, *Open island*, *Nap 30 min* (do not disturb).
-  - **Drag** it anywhere. It dangles by the scruff and drops back to the taskbar when you let go.
-  - **Drop files** on it to put them on the Shelf.
-- **What it does on its own:**
-  - Reminds you to stretch after 50 minutes of unbroken work (change or turn off in Cat Center → Desktop cat).
-  - Cheers when a focus timer ends, and perks up when a notification arrives.
-  - Lies down and asks for the charger when the battery is low.
-  - Falls asleep when you step away, and says welcome back when you return.
-  - **Meows** when your iPhone taps *Meow*, and rings loudly for *Find my laptop*.
-- **Colours:** ginger, black, white or grey. The island's cat matches.
+Little characters that live on your desktop. Turn on the cat, any of the heroes, or all of them together, in Cat Center → **Characters** (or the tray menu → *Heroes*).
+
+**Where they live:** on anything flat. The taskbar line, the **tops of your windows**, and the **cards, images and panels** of the page or app you're using. They ride along when you drag a window, jump from one to another, and drop to the next ledge down when a window closes or a page scrolls. To keep them on the taskbar line only, turn off *Walk on windows and web pages*.
+
+**They never get in your way.** They never take keyboard focus, clicks pass straight through them, and they fade when your pointer passes over. They hide during full-screen videos and games.
+
+**To play with one,** rest your pointer on it for a moment, then:
+- **Click** it for its menu.
+- **Drag** it and let go to **throw** it. Flyers catch themselves in mid-air.
+
+### The cat
+- It wanders, sits, stretches, washes its paw, swishes its tail and naps. It hops between windows and cards.
+- Hold the pointer still just above it and it may **pounce** on it.
+- **Click** for a menu: *Focus 25 min*, *Play / pause*, *Open island*, *Find my iPhone*, *Nap 30 min* (do not disturb).
+- **Drop files** on it to put them on the Shelf.
+- **On its own** it reminds you to stretch after 50 minutes of unbroken work (change or turn off in Cat Center → Characters), cheers when a focus timer ends, perks up for notifications, asks for the charger when the battery is low, sleeps when you step away and says welcome back. It **meows** when your iPhone taps *Meow*.
+- When the heroes get noisy, it jumps and runs off, then watches from a safe distance.
+- **Coats:** ginger, black, white or grey.
+
+### The heroes
+Four original heroes, each with their own powers:
+
+| Hero | Powers |
+| --- | --- |
+| **Jet**, armoured flyer | Flies on boot thrusters, hovers, fires palm beams and micro-missiles, does loops |
+| **Zip**, speedster | Runs faster than you can see, leaving afterimages and a lightning trail; throws lightning; dodges |
+| **Warden**, mystic | Levitates cross-legged, steps through portals, casts arcane bolts, raises shields |
+| **Boulder**, strongman | Huge leaps, ground-pound shockwaves that make everyone nearby jump, throws rocks |
+
+- **Click** a hero for *Show me your powers*, *Spar with…* another hero, *Go somewhere else* or *Send home*.
+- **Sparring:** now and then (while you're at the computer) two heroes have a friendly fight with comic-book POWs, then a winner's pose and a dizzy loser. Nobody gets hurt. Start one any time from a hero's menu, or turn them off with *Let the heroes spar*.
+- They wave at each other and at the cat, sit on window edges with their legs dangling, and nap when you step away.
 
 ## Focus
 
@@ -178,12 +196,16 @@ You get a banner (and a Bark alert on your iPhone) when something goes down, and
 
 Face recognition for the real Windows lock and sign-in screens, using a normal webcam. Set-up is in [SETUP step 10](SETUP.md#10-face-sign-in-on-windows-cat-face-optional).
 
-**How a sign-in works:**
+**How a sign-in works:** just look at the camera.
 1. **Recognition.** The camera finds your face and compares it with your saved one. In testing, the same person scored 0.83–0.98 and other people 0.32 or lower; the match threshold is 0.42.
-2. **Liveness.** The cat asks you to turn your head left or right (random each time). A flat photo can't do that.
-3. **Back to centre,** and a final identity check, so a different face can't be swapped in during the turn.
-4. **Signed in.** Windows receives your password, which is only released after your face passes.
-5. **Two failed tries** (or a timeout or camera problem): a password box appears in the tile.
+2. **Liveness, without moving.** Two small anti-spoofing models check that it's a real face and not a photo or a phone screen. In testing, real faces scored 1.0 and printed or on-screen photos 0.23 or lower. No head turn needed. (Want the extra check anyway? Turn on *Also ask me to turn my head* in Cat Center → Face unlock.)
+3. **Signed in.** Windows receives your password, which is only released after your face passes.
+
+**In the dark** a webcam can't see you (Windows Hello cameras have their own infrared light; ordinary webcams don't). So when the room is dark, Cat Face turns the edges of the screen white at full brightness to light your face, like a selfie flash, and brightens the picture. The middle of the screen stays clear, so you can still see the tile and type. The screen goes back to normal afterwards. Turn this off with *Light up the screen in the dark*. In near-total darkness it falls back to the head turn.
+
+**No try limit.** It keeps looking until it recognises you. If nobody is in front of the camera for 45 seconds (or after 4 minutes), it pauses to save power and the tile says so; touch any key or the mouse, or click **Scan my face again**, and it starts again. **Use my password instead** is always there.
+
+**Faster start:** the camera opens with the quickest driver first, and if the camera stalls it reopens it by itself instead of giving up.
 
 **Also on the tile:**
 - **Unlock with my iPhone**: sends an alert to your phone; approve it with Face ID.
@@ -192,7 +214,7 @@ Face recognition for the real Windows lock and sign-in screens, using a normal w
 
 **Privacy:** what's saved is 11 sets of numbers describing your face, not photos. They're encrypted with Windows DPAPI in `C:\ProgramData\DynamicIsland\FaceId`, readable only by you, Administrators and SYSTEM. Nothing is uploaded. **Delete my face data** in Cat Center removes them.
 
-**Security:** good against someone sitting at your PC or holding up a photo. A normal webcam can't match Windows Hello's infrared camera: a good video of you turning your head, or a realistic mask, could fool it. Keep a strong password.
+**Security:** good against someone sitting at your PC or holding up a photo or a phone screen. A normal webcam can't match Windows Hello's infrared camera: a very good replay or a realistic mask could still fool it. Keep a strong password.
 
 ## Control your iPhone from the laptop
 
@@ -232,7 +254,7 @@ The settings app. Open it with **Ctrl + Alt + C**, by double-clicking the tray i
 | **iPhone** | Tailscale address, port, firewall, pairing QR code, *Stay reachable*, *Let my iPhone see the screen*, *Control my iPhone*, Find my laptop (location, lost mode, alarm test), Bark set-up and encryption, unlock requests |
 | **Focus** | Pomodoro length, silence banners, follow the iPhone's Focus, the Focus shortcut names, stats |
 | **Island** | Widgets and their order, accent colour, lyrics, pop-ups, timings, gestures |
-| **Desktop cat** | On or off, colour, stretch reminders |
+| **Characters** | The cat (on or off, coat, stretch reminders), the heroes, walking on windows and web pages, sparring |
 | **Files and clipboard** | Shelf, screenshots, downloads, clipboard history |
 | **Face unlock** | Set up, test, sign-in screen, delete face data |
 | **Servers** | Monitors and the status URL |

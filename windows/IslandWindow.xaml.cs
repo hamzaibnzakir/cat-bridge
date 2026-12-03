@@ -104,7 +104,6 @@ public partial class IslandWindow : Window
             var r = new CornerRadius(Math.Min(Island.ActualHeight / 2, 32));
             Island.CornerRadius = r;
             Shadow.CornerRadius = r;
-            PlaceEars();
         };
 
         _toastTimer.Tick += (_, _) => EndToast();
@@ -131,10 +130,10 @@ public partial class IslandWindow : Window
         {
             var c = (Color)ColorConverter.ConvertFromString(_s.Accent);
             Resources["Accent"] = new SolidColorBrush(c);
+            CompactOrb.Color = c; HdrOrb.Color = c;
         }
         catch { }
-        Ears.Margin = new Thickness(0, Math.Max(0, _s.TopOffset), 0, 0);
-        Island.Margin = new Thickness(0, Math.Max(0, _s.TopOffset) + 15, 0, 0); // room for the ears
+        Island.Margin = new Thickness(0, Math.Max(0, _s.TopOffset), 0, 0);
         CatFace.CurrentPalette = CatArt.Palette(_s.PetColor);
         _st.HoverDelayMs = Math.Clamp(_s.HoverDelayMs, 0, 2000);
         _st.CollapseDelayMs = Math.Clamp(_s.CollapseDelayMs, 100, 5000);
@@ -211,7 +210,6 @@ public partial class IslandWindow : Window
         SelectTab("home");
         SetMode(Mode.Compact);
         _slow.Start();
-        StartEarTwitch();
 
         _media.Changed += OnMediaChanged;
         var mediaInit = _media.InitAsync();
@@ -294,8 +292,7 @@ public partial class IslandWindow : Window
         bool leftDown = (GetAsyncKeyState(0x01) & 0x8000) != 0;
         bool wasTyping = _st.Typing;
         _st.Tick(DateTime.Now, inside, leftDown, IsActive);
-        var catMood = inside ? FaceMood.Awake : FaceMood.Sleep; // the notch cat wakes up as you reach for it
-        if (CompactCat.Mood != catMood) CompactCat.Mood = catMood;
+        CompactOrb.Active = inside; // the light brightens as you reach for the island
         if (wasTyping && !_st.Typing && _keyboardOn) SetKeyboard(false, restoreFocus: false);
         Reconcile();
     }
@@ -627,8 +624,8 @@ public partial class IslandWindow : Window
         CompactCenter.Text = center;
         CompactCenter.Foreground = centerBrush;
         CompactCenter.Visibility = center.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
-        CompactCat.Visibility = center.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
-        CompactCat.Mood = _hover ? FaceMood.Awake : FaceMood.Sleep;
+        CompactOrb.Visibility = center.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+        CompactOrb.Active = _hover;
 
         VizPanel.Visibility = playing ? Visibility.Visible : Visibility.Collapsed;
         StatusPanel.Visibility = playing && !lowBat ? Visibility.Collapsed : Visibility.Visible;
@@ -677,7 +674,7 @@ public partial class IslandWindow : Window
         AppsPanel.Visibility = tab == "apps" ? Visibility.Visible : Visibility.Collapsed;
         if (tab == "apps") RefreshAppsPage(); else ClosePreview();
         BackBtn.Visibility = tab == "home" ? Visibility.Collapsed : Visibility.Visible;
-        HdrCat.Visibility = tab == "home" ? Visibility.Visible : Visibility.Collapsed;
+        HdrOrb.Visibility = tab == "home" ? Visibility.Visible : Visibility.Collapsed;
         HdrTitle.Text = TitleFor(tab);
         AnimatePages();
         RefreshExpanded();

@@ -152,7 +152,7 @@ public partial class IslandWindow
             HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
         };
         var sp = new StackPanel();
-        sp.Children.Add(new CatFace { Width = 110, Height = 92, Mood = FaceMood.Surprised, HorizontalAlignment = HorizontalAlignment.Center });
+        sp.Children.Add(new TextBlock { Text = "\uE72E", FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"), FontSize = 64, Foreground = new SolidColorBrush(Color.FromRgb(0xFF, 0xB3, 0x7A)), HorizontalAlignment = HorizontalAlignment.Center });
         sp.Children.Add(new TextBlock { Text = title, FontSize = 30, FontWeight = FontWeights.Bold, Foreground = Brushes.White, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 16, 0, 8) });
         sp.Children.Add(new TextBlock { Text = text, FontSize = 18, Foreground = new SolidColorBrush(Color.FromRgb(0xD0, 0xD0, 0xD6)), TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap });
         card.Child = sp;

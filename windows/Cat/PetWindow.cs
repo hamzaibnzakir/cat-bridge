@@ -16,9 +16,9 @@ namespace DynamicIsland;
 /// The desktop cat. Lives on top of the taskbar, wanders, sits and naps.
 /// Never steals focus, and clicks pass straight through it unless you rest the cursor on it first.
 /// </summary>
-public sealed class PetWindow : Window
+public sealed class PetWindow : Window, Stage.IActor
 {
-    enum State { Sit, Walk, Sleep, Dangle, Fall, Land }
+    enum State { Sit, Walk, Sleep, Dangle, Fall, Land, Crouch, Stretch, Groom }
 
     // Window layout (DIPs): the cat's 120×100 box sits at (CatX0, CatY0); its ground line is local y = 92.
     const double WinW = 270, WinH = 210, CatX0 = 75, CatY0 = 104, GroundLocal = 92;
@@ -36,7 +36,12 @@ public sealed class PetWindow : Window
 
     State _state = State.Sit;
     DateTime _last = DateTime.Now, _stateUntil = DateTime.Now.AddSeconds(4), _lastSecond = DateTime.Now;
-    double _x, _air, _vy, _dir = 1, _speed = 60, _targetX, _dwell, _heartTimer;
+    readonly Stage.Mover _m = new();
+    double _dir = 1, _speed = 60, _targetX, _dwell, _heartTimer, _jumpVx, _jumpVy, _fleeDir;
+    bool _leaping;
+    Point _lastCursor;
+    DateTime _cursorStill = DateTime.Now, _nextPounce = DateTime.Now.AddSeconds(30);
+    readonly Queue<(DateTime t, Point p)> _dragTrail = new();
     bool _dragging, _pressed, _menuOpen, _dragHover, _sleepByIdle, _fsHidden;
     Point _pressAt;
     DateTime _napUntil = DateTime.MinValue, _moodUntil = DateTime.MinValue;
@@ -126,13 +131,24 @@ public sealed class PetWindow : Window
             ex = (ex | Native.WS_EX_TOOLWINDOW | Native.WS_EX_NOACTIVATE | WS_EX_TRANSPARENT) & ~Native.WS_EX_APPWINDOW;
             Native.SetWindowLongPtr(_hwnd, Native.GWL_EXSTYLE, new IntPtr(ex));
         };
+        _m.Landed += OnLanded;
+        _m.LostFooting += () => { if (_state != State.Dangle) { _leaping = false; Mood(FaceMood.Surprised, 1.5); Enter(State.Fall, 9999); } };
         Loaded += (_, _) =>
         {
+            Stage.Ledges.Retain();
+            Stage.Cast.Join(this);
             var wa = SystemParameters.WorkArea;
-            _x = wa.Left + wa.Width * 0.72;
-            _targetX = _x;
+            _m.X = wa.Left + wa.Width * 0.72;
+            _m.Stand(Stage.Ledges.Ground);
+            _targetX = _m.X;
             Place();
             _frame.Start();
+        };
+        Closed += (_, _) =>
+        {
+            _frame.Stop();
+            Stage.Cast.Leave(this);
+            Stage.Ledges.Release();
         };
     }
 
@@ -165,18 +181,47 @@ public sealed class PetWindow : Window
         }
     }
 
+    // ───────── the cat among the heroes ─────────
+
+    public string Id => "cat";
+    public string DisplayName => "Cat";
+    public bool IsHero => false;
+    public Point Feet => _m.Feet;
+    public Rect Body => CatRect();
+    public bool Available => false; // the cat watches; it doesn't spar
+    public void Engage(Stage.IActor foe) { }
+    public void Disengage(bool won) { }
+    public bool TakeHit(Stage.IActor from, double power, string kind) => false;
+
+    /// Something went bang nearby: jump, then scarper the other way.
+    public void Startle(Point from)
+    {
+        if (_state is State.Dangle || _napUntil > DateTime.Now) return;
+        Mood(FaceMood.Surprised, 2.2);
+        _fleeDir = _m.X >= from.X ? 1 : -1;
+        Hop(340);
+    }
+
     // ───────── frame loop ─────────
 
     void Frame()
     {
+        // a drawing or physics hiccup must never take the whole app down
+        try { FrameCore(); }
+        catch (Exception ex) { App.Note("cat frame: " + ex.Message); }
+    }
+
+    void FrameCore()
+    {
         var now = DateTime.Now;
-        double dt = Math.Clamp((now - _last).TotalSeconds, 0, 0.1);
+        double dt = Math.Clamp((now - _last).TotalSeconds, 0, 0.05);
         _last = now;
         _canvas.T += dt;
 
         if ((now - _lastSecond).TotalSeconds >= 1) { _lastSecond = now; EverySecond(); }
 
         var cur = CursorDip();
+        if ((cur - _lastCursor).Length > 3) { _lastCursor = cur; _cursorStill = now; }
         var rect = CatRect();
         bool inside = rect.Contains(cur);
 
@@ -188,10 +233,13 @@ public sealed class PetWindow : Window
             double targetOpacity = inside && !interactive ? 0.35 : 1;
             Opacity += (targetOpacity - Opacity) * Math.Min(1, dt * 12);
 
-            // look toward the cursor when it's near
+            // look toward the cursor when it's near, otherwise toward any commotion
             double dx = cur.X - (Left + CatCenterInWindow);
             double dist = Math.Sqrt(dx * dx + Math.Pow(cur.Y - (Top + CatY0 + 40), 2));
-            double wantLook = dist < 260 ? Math.Clamp(dx / 140, -1, 1) * (_canvas.FacingRight ? 1 : -1) : 0;
+            double wantLook = 0;
+            if (dist < 260) wantLook = Math.Clamp(dx / 140, -1, 1);
+            else if (Stage.Cast.Hotspot is Point hot) wantLook = Math.Clamp((hot.X - _m.X) / 200, -1, 1);
+            wantLook *= _canvas.FacingRight ? 1 : -1;
             _canvas.LookOverride += (wantLook - _canvas.LookOverride) * Math.Min(1, dt * 6);
 
             // purr hearts while being "petted" (cursor resting on it)
@@ -204,13 +252,15 @@ public sealed class PetWindow : Window
 
         Step(now, dt, cur);
         _canvas.Mood = CurrentMood(now);
+        _canvas.Wiggle = _state == State.Crouch;
+        _canvas.Grounded = _m.Grounded || _state == State.Dangle;
         _canvas.Advance(dt, _state == State.Walk, _state == State.Sleep);
         Place();
         _canvas.InvalidateVisual();
 
         _frame.Interval = TimeSpan.FromMilliseconds(_state switch
         {
-            State.Walk or State.Dangle or State.Fall or State.Land => 16,
+            State.Walk or State.Dangle or State.Fall or State.Land or State.Crouch => 16,
             State.Sleep when !inside => 90,
             _ => 33,
         });
@@ -218,44 +268,108 @@ public sealed class PetWindow : Window
 
     void Step(DateTime now, double dt, Point cur)
     {
-        var wa = SystemParameters.WorkArea;
         switch (_state)
         {
             case State.Walk:
-                _x += _dir * _speed * dt;
-                if ((_dir > 0 && _x >= _targetX) || (_dir < 0 && _x <= _targetX)) { _x = _targetX; Enter(State.Sit, Random.Shared.Next(2, 6)); }
+            {
+                double step = _dir * _speed * dt;
+                bool arrived = (_dir > 0 && _m.X + step >= _targetX) || (_dir < 0 && _m.X + step <= _targetX);
+                if (arrived) { _m.Walk(_targetX - _m.X, 4); Enter(State.Sit, Random.Shared.Next(2, 6)); }
+                else if (!_m.Walk(step, 16))
+                {
+                    // the end of a window or card: hop across to another, or sit and look over the edge
+                    if (Random.Shared.NextDouble() < 0.55 && TryJump()) break;
+                    Enter(State.Sit, Random.Shared.Next(3, 7));
+                }
                 break;
+            }
             case State.Sit:
-                if (now >= _stateUntil && !_menuOpen && _dwell < 0.25) Decide();
+            case State.Stretch:
+            case State.Groom:
+                if (now >= _stateUntil && !_menuOpen && _dwell < 0.25) { if (_state == State.Sit) Decide(); else Enter(State.Sit, 3); }
                 break;
             case State.Sleep:
                 if (_napUntil > now) break;
                 if (_sleepByIdle) break; // woken in EverySecond when input resumes
                 if (now >= _stateUntil) Enter(State.Sit, 3);
                 break;
+            case State.Crouch:
+                if (now >= _stateUntil)
+                {
+                    _m.Launch(_jumpVx, _jumpVy);
+                    _leaping = true;
+                    _canvas.FacingRight = _jumpVx >= 0;
+                    Enter(State.Fall, 9999);
+                }
+                return;
             case State.Dangle:
                 Left = cur.X - CatCenterInWindow;
                 Top = cur.Y - (CatY0 + 6);
-                _x = Left + CatCenterInWindow;
-                _air = Math.Max(0, GroundWindowTop() - Top);
+                _m.X = Left + CatCenterInWindow;
+                _m.Y = Top + GroundInWindow;
+                _dragTrail.Enqueue((now, cur));
+                while (_dragTrail.Count > 0 && (now - _dragTrail.Peek().t).TotalMilliseconds > 90) _dragTrail.Dequeue();
                 return;
             case State.Fall:
-                _vy += 3000 * dt;
-                _air -= _vy * dt;
-                if (_air <= 0) { _air = 0; _vy = 0; Enter(State.Land, 0.2); }
+                // stretch out on the way up, paws down on the way down
+                _canvas.Pose = _leaping ? (_m.Vy < 120 ? PetPose.Leap : PetPose.Stand) : PetPose.Dangle;
                 break;
             case State.Land:
                 if (now >= _stateUntil) Enter(State.Sit, Random.Shared.Next(3, 6));
                 break;
         }
-        // hops (reactions) while sitting/walking
-        if (_state is State.Sit or State.Walk or State.Sleep && (_air > 0 || _vy < 0))
+        _m.Step(dt);
+    }
+
+    void OnLanded(double impact)
+    {
+        _leaping = false;
+        if (_state is State.Fall or State.Land || impact > 400) Enter(State.Land, impact > 900 ? 0.32 : 0.2);
+        if (_fleeDir != 0 && _m.On != null)
         {
-            _vy += 2400 * dt;
-            _air = Math.Max(0, _air - _vy * dt);
-            if (_air <= 0 && _vy > 0) _vy = 0;
+            double to = Math.Clamp(_m.X + _fleeDir * 240, _m.On.X0 + 24, _m.On.X1 - 24);
+            _fleeDir = 0;
+            if (Math.Abs(to - _m.X) > 30) StartWalk(to, 260);
         }
-        _x = Math.Clamp(_x, wa.Left + 40, wa.Right - 40);
+    }
+
+    void StartWalk(double to, double speed)
+    {
+        _targetX = to;
+        _dir = Math.Sign(_targetX - _m.X);
+        if (_dir == 0) { Enter(State.Sit, 2); return; }
+        _speed = speed;
+        _canvas.FacingRight = _dir > 0;
+        Enter(State.Walk, 60);
+    }
+
+    /// Hop over to another window, card or the floor, if one is in reach.
+    bool TryJump()
+    {
+        if (!_s.CharactersOnWindows && _m.On?.Kind == Stage.LedgeKind.Ground) return false;
+        var pick = Stage.Ledges.PickTarget(_m.On, _m.X, _m.Y, 460, 300);
+        if (pick == null) return false;
+        var (l, tx) = pick.Value;
+        if (!Stage.Ledges.PlanJump(_m.X, _m.Y, tx, l.Y, _m.Gravity, 1100, out _jumpVx, out _jumpVy)) return false;
+        _canvas.FacingRight = tx > _m.X;
+        Enter(State.Crouch, 0.45);
+        return true;
+    }
+
+    /// The cursor's been sitting still just above: pounce on it.
+    bool TryPounce(Point cur)
+    {
+        if (_m.On == null || DateTime.Now < _nextPounce) return false;
+        double dx = cur.X - _m.X, up = _m.Y - cur.Y;
+        if (Math.Abs(dx) < 50 || Math.Abs(dx) > 260 || up < 40 || up > 190) return false;
+        double tx = Math.Clamp(cur.X, _m.On.X0 + 20, _m.On.X1 - 20);
+        double arc = Math.Max(0, up - 34 - Math.Abs(tx - _m.X) * 0.12);
+        if (!Stage.Ledges.PlanJump(_m.X, _m.Y, tx, _m.Y, _m.Gravity, 1100, out _jumpVx, out _jumpVy, arc)) return false;
+        _nextPounce = DateTime.Now.AddSeconds(45);
+        _canvas.FacingRight = dx > 0;
+        Mood(FaceMood.Surprised, 1.2);
+        Enter(State.Crouch, 0.9);
+        return true;
     }
 
     void Decide()
@@ -263,18 +377,18 @@ public sealed class PetWindow : Window
         var now = DateTime.Now;
         if (_napUntil > now) { Enter(State.Sleep, 9999); return; }
         double roll = Random.Shared.NextDouble();
-        if (roll < 0.58)
+        var l = _m.On ?? Stage.Ledges.Ground;
+        if (roll < 0.40)
         {
-            var wa = SystemParameters.WorkArea;
             double dist = Random.Shared.Next(80, 420) * (Random.Shared.Next(2) == 0 ? -1 : 1);
-            _targetX = Math.Clamp(_x + dist, wa.Left + 60, wa.Right - 60);
-            if (Math.Abs(_targetX - _x) < 30) { Enter(State.Sit, 3); return; }
-            _dir = Math.Sign(_targetX - _x);
-            _speed = Random.Shared.Next(85, 135);
-            _canvas.FacingRight = _dir > 0;
-            Enter(State.Walk, 60);
+            double to = Math.Clamp(_m.X + dist, l.X0 + 30, l.X1 - 30);
+            if (Math.Abs(to - _m.X) < 30) { Enter(State.Sit, 3); return; }
+            StartWalk(to, Random.Shared.Next(85, 135));
         }
-        else if (roll < 0.78) Enter(State.Sleep, Random.Shared.Next(15, 45));
+        else if (roll < 0.56 && _s.CharactersOnWindows && TryJump()) { }
+        else if (roll < 0.64) Enter(State.Stretch, 1.8);
+        else if (roll < 0.71) Enter(State.Groom, 3.2);
+        else if (roll < 0.86) Enter(State.Sleep, Random.Shared.Next(15, 45));
         else Enter(State.Sit, Random.Shared.Next(2, 6));
     }
 
@@ -287,8 +401,11 @@ public sealed class PetWindow : Window
             State.Walk => PetPose.Stand,
             State.Sleep => PetPose.Loaf,
             State.Dangle => PetPose.Dangle,
-            State.Fall => PetPose.Dangle,
+            State.Fall => _leaping ? PetPose.Leap : PetPose.Dangle,
             State.Land => PetPose.Squash,
+            State.Crouch => PetPose.Crouch,
+            State.Stretch => PetPose.Stretch,
+            State.Groom => PetPose.Groom,
             _ => PetPose.Sit,
         };
         if (st != State.Sleep) _sleepByIdle = false;
@@ -316,6 +433,10 @@ public sealed class PetWindow : Window
         }
         _activeAwaySeconds = idle;
 
+        // a still cursor just above is irresistible
+        if (_state == State.Sit && !_menuOpen && (DateTime.Now - _cursorStill).TotalSeconds > 1.2 && Random.Shared.NextDouble() < 0.35)
+            TryPounce(_lastCursor);
+
         // stretch reminder after a long unbroken stretch of work
         if (idle < 60) _activeSeconds += 1;
         else if (idle > 300) _activeSeconds = 0;
@@ -334,7 +455,8 @@ public sealed class PetWindow : Window
         return _state switch
         {
             State.Sleep => FaceMood.Sleep,
-            State.Dangle or State.Fall => FaceMood.Surprised,
+            State.Dangle or State.Fall when !_leaping => FaceMood.Surprised,
+            State.Groom or State.Stretch => FaceMood.Content,
             _ when _dwell >= 0.25 => FaceMood.Content,
             _ => FaceMood.Awake,
         };
@@ -344,9 +466,10 @@ public sealed class PetWindow : Window
 
     void Hop(double v)
     {
-        if (_state is State.Dangle or State.Fall) return;
+        if (_state is State.Dangle or State.Fall or State.Crouch || !_m.Grounded) return;
         if (_state == State.Sleep && !_sleepByIdle) Enter(State.Sit, 4);
-        _vy = -v; _air = Math.Max(_air, 0.5);
+        if (_state == State.Walk) Enter(State.Sit, 3);
+        _m.Launch(0, -v);
     }
 
     // ───────── mouse ─────────
@@ -366,6 +489,8 @@ public sealed class PetWindow : Window
         if (Math.Abs(p.X - _pressAt.X) + Math.Abs(p.Y - _pressAt.Y) < 6) return;
         _dragging = true;
         CloseMenu();
+        _m.TakeOff();
+        _dragTrail.Clear();
         Enter(State.Dangle, 9999);
     }
 
@@ -377,8 +502,17 @@ public sealed class PetWindow : Window
         e.Handled = true;
         if (wasDrag)
         {
-            _vy = 0;
-            if (_air > 2) Enter(State.Fall, 9999); else Enter(State.Land, 0.28);
+            // let go: it keeps the speed you threw it with
+            Vector v = default;
+            if (_dragTrail.Count >= 2)
+            {
+                var a = _dragTrail.Peek();
+                var b = System.Linq.Enumerable.Last(_dragTrail);
+                v = (b.p - a.p) / Math.Max(0.016, (b.t - a.t).TotalSeconds);
+            }
+            _leaping = false;
+            _m.Launch(Math.Clamp(v.X, -1200, 1200), Math.Clamp(v.Y, -1200, 800));
+            Enter(State.Fall, 9999);
             return;
         }
         if (_menuOpen) CloseMenu(); else OpenMenu();
@@ -460,13 +594,11 @@ public sealed class PetWindow : Window
 
     // ───────── helpers ─────────
 
-    double GroundWindowTop() => SystemParameters.WorkArea.Bottom - GroundInWindow;
-
     void Place()
     {
         if (_state == State.Dangle) return;
-        Left = _x - CatCenterInWindow;
-        Top = GroundWindowTop() - _air;
+        Left = Math.Round(_m.X - CatCenterInWindow);
+        Top = Math.Round(_m.Y - GroundInWindow);
     }
 
     Rect CatRect() => new(Left + CatX0 + 14, Top + CatY0 + 6, 92, 88);
@@ -514,6 +646,8 @@ public struct PetPose
     public double BodyX, BodyY, BodyRx, BodyRy, HeadX, HeadY, HeadR;
     public double FrontX1, FrontX2, FrontTop, FrontLen, BackX1, BackX2, BackTop, BackLen, LegW;
     public double TailBX, TailBY, TailCX, TailCY, TailTX, TailTY, TailFront, Look;
+    /// Body tilt (degrees, front down) and leg reach (degrees: front legs forward, back legs back).
+    public double Tilt, LegTilt;
 
     public static readonly PetPose Stand = new()
     {
@@ -546,6 +680,31 @@ public struct PetPose
         TailBX = 40, TailBY = 86, TailCX = 56, TailCY = 99, TailTX = 89, TailTY = 89, TailFront = 1, Look = 0,
     };
 
+    public static readonly PetPose Crouch = new()
+    {
+        BodyX = 54, BodyY = 77, BodyRx = 31, BodyRy = 13, HeadX = 89, HeadY = 60, HeadR = 18,
+        FrontX1 = 72, FrontX2 = 79, FrontTop = 79, FrontLen = 12, BackX1 = 31, BackX2 = 38, BackTop = 79, BackLen = 12, LegW = 8,
+        TailBX = 26, TailBY = 74, TailCX = 10, TailCY = 80, TailTX = 2, TailTY = 68, TailFront = 0, Look = 0.6, Tilt = 4,
+    };
+    public static readonly PetPose Leap = new()
+    {
+        BodyX = 56, BodyY = 60, BodyRx = 34, BodyRy = 13, HeadX = 92, HeadY = 47, HeadR = 17,
+        FrontX1 = 76, FrontX2 = 83, FrontTop = 62, FrontLen = 18, BackX1 = 28, BackX2 = 35, BackTop = 62, BackLen = 18, LegW = 8,
+        TailBX = 24, TailBY = 58, TailCX = 6, TailCY = 52, TailTX = 0, TailTY = 40, TailFront = 0, Look = 0.6, Tilt = -6, LegTilt = 42,
+    };
+    public static readonly PetPose Stretch = new()
+    {
+        BodyX = 54, BodyY = 68, BodyRx = 32, BodyRy = 14, HeadX = 92, HeadY = 66, HeadR = 17,
+        FrontX1 = 82, FrontX2 = 89, FrontTop = 80, FrontLen = 11, BackX1 = 28, BackX2 = 35, BackTop = 66, BackLen = 25, LegW = 8,
+        TailBX = 25, TailBY = 60, TailCX = 12, TailCY = 38, TailTX = 22, TailTY = 16, TailFront = 0, Look = 0.55, Tilt = 16, LegTilt = 18,
+    };
+    public static readonly PetPose Groom = new()
+    {
+        BodyX = 58, BodyY = 70, BodyRx = 21, BodyRy = 21, HeadX = 62, HeadY = 40, HeadR = 19,
+        FrontX1 = 52, FrontX2 = 70, FrontTop = 52, FrontLen = 14, BackX1 = 39, BackX2 = 76, BackTop = 82, BackLen = 9, LegW = 8,
+        TailBX = 40, TailBY = 84, TailCX = 32, TailCY = 99, TailTX = 84, TailTY = 95, TailFront = 0.4, Look = 0.05,
+    };
+
     public static PetPose Lerp(PetPose a, PetPose b, double t)
     {
         double L(double x, double y) => x + (y - x) * t;
@@ -557,6 +716,7 @@ public struct PetPose
             BackX1 = L(a.BackX1, b.BackX1), BackX2 = L(a.BackX2, b.BackX2), BackTop = L(a.BackTop, b.BackTop), BackLen = L(a.BackLen, b.BackLen), LegW = L(a.LegW, b.LegW),
             TailBX = L(a.TailBX, b.TailBX), TailBY = L(a.TailBY, b.TailBY), TailCX = L(a.TailCX, b.TailCX), TailCY = L(a.TailCY, b.TailCY),
             TailTX = L(a.TailTX, b.TailTX), TailTY = L(a.TailTY, b.TailTY), TailFront = L(a.TailFront, b.TailFront), Look = L(a.Look, b.Look),
+            Tilt = L(a.Tilt, b.Tilt), LegTilt = L(a.LegTilt, b.LegTilt),
         };
     }
 }
@@ -567,7 +727,7 @@ public sealed class PetCanvas : FrameworkElement
     public CatPalette Palette = CatArt.Palette("ginger");
     public PetPose Pose = PetPose.Sit;
     public FaceMood Mood = FaceMood.Awake;
-    public bool FacingRight = true;
+    public bool FacingRight = true, Wiggle, Grounded = true;
     public double T, LookOverride;
     public double BaseLook => _cur.Look;
 
@@ -606,14 +766,15 @@ public sealed class PetCanvas : FrameworkElement
         double breathe = 1 + 0.025 * Math.Sin(T * 2.4);
         double bob = _walkPhase > 0 ? -Math.Abs(Math.Sin(_walkPhase)) * 1.6 : 0;
         double swing = _walkPhase > 0 ? Math.Sin(_walkPhase) * 24 : 0;
-        double tailSway = Math.Sin(T * 1.7) * 5;
+        double tailSway = Math.Sin(T * 1.7) * 5 + (Wiggle ? Math.Sin(T * 22) * 6 : 0);
+        double wig = Wiggle ? Math.Sin(T * 22) * 1.6 : 0; // the butt wiggle before a pounce
 
         var outline = Pen(p.Outline, 1.6);
-        var furB = CatArt.B(p.Fur);
+        var furB = CatArt.Shade(p);
         var darkB = CatArt.B(p.FurDark);
 
-        // ground shadow
-        dc.DrawEllipse(CatArt.B(Color.FromArgb(46, 0, 0, 0)), null, new Point(q.BodyX, 93), q.BodyRx * 1.1, 4);
+        // soft contact shadow (only when standing on something)
+        if (Grounded) dc.DrawEllipse(ShadowBrush, null, new Point(q.BodyX, 93), q.BodyRx * 1.2, 4.5);
 
         bool flip = !FacingRight && q.Look > 0.15;
         if (flip) dc.PushTransform(new ScaleTransform(-1, 1, 60, 0));
@@ -628,6 +789,9 @@ public sealed class PetCanvas : FrameworkElement
             }
             dc.DrawGeometry(null, Pen(p.Outline, 9.2), g);
             dc.DrawGeometry(null, Pen(p.Fur, 6.4), g);
+            // darker tip
+            var tip = new Point(q.TailTX + tailSway, q.TailTY + bob);
+            dc.DrawEllipse(CatArt.B(p.FurDark), null, tip, 3.1, 3.1);
         }
 
         void Leg(double x, double top, double len, double angle, bool far)
@@ -642,11 +806,12 @@ public sealed class PetCanvas : FrameworkElement
 
         bool frontFacing = q.Look < 0.2; // sitting / dangling: both front paws are in front of the body
         if (q.TailFront < 0.5) Tail();
-        Leg(q.BackX1, q.BackTop, q.BackLen, -swing, true);
-        if (!frontFacing) Leg(q.FrontX1, q.FrontTop, q.FrontLen, swing, true);
+        Leg(q.BackX1 + wig, q.BackTop, q.BackLen, -swing + q.LegTilt, true);
+        if (!frontFacing) Leg(q.FrontX1, q.FrontTop, q.FrontLen, swing - q.LegTilt, true);
 
         // body
-        var bc = new Point(q.BodyX, q.BodyY + bob);
+        var bc = new Point(q.BodyX + wig * 0.5, q.BodyY + bob);
+        if (q.Tilt != 0) dc.PushTransform(new RotateTransform(q.Tilt, bc.X, bc.Y));
         dc.DrawEllipse(furB, outline, bc, q.BodyRx, q.BodyRy * breathe);
         dc.DrawEllipse(CatArt.B(p.Belly), null, new Point(bc.X + q.BodyRx * 0.12, bc.Y + q.BodyRy * 0.42), q.BodyRx * 0.55, q.BodyRy * 0.42);
         var stripe = Pen(p.FurDark, 2.2);
@@ -655,10 +820,19 @@ public sealed class PetCanvas : FrameworkElement
             double sx = bc.X + i * q.BodyRx * 0.32 - q.BodyRx * 0.1;
             dc.DrawLine(stripe, new Point(sx, bc.Y - q.BodyRy * 0.92), new Point(sx + 2, bc.Y - q.BodyRy * 0.55));
         }
+        // rim light along the back
+        var rim = new StreamGeometry();
+        using (var ctx = rim.Open())
+        {
+            ctx.BeginFigure(new Point(bc.X - q.BodyRx * 0.7, bc.Y - q.BodyRy * 0.55), false, false);
+            ctx.QuadraticBezierTo(new Point(bc.X, bc.Y - q.BodyRy * 1.18), new Point(bc.X + q.BodyRx * 0.6, bc.Y - q.BodyRy * 0.62), true, true);
+        }
+        dc.DrawGeometry(null, RimPen, rim);
+        if (q.Tilt != 0) dc.Pop();
 
-        Leg(q.BackX2, q.BackTop, q.BackLen, swing, false);
-        if (frontFacing) Leg(q.FrontX1, q.FrontTop, q.FrontLen, swing, false);
-        Leg(q.FrontX2, q.FrontTop, q.FrontLen, -swing, false);
+        Leg(q.BackX2 + wig, q.BackTop, q.BackLen, swing + q.LegTilt, false);
+        if (frontFacing) Leg(q.FrontX1, q.FrontTop, q.FrontLen, swing - q.LegTilt, false);
+        Leg(q.FrontX2, q.FrontTop, q.FrontLen, -swing - q.LegTilt, false);
         if (q.TailFront >= 0.5) Tail();
 
         double look = Math.Clamp(q.Look + LookOverride * 0.5, -1, 1);
@@ -678,6 +852,21 @@ public sealed class PetCanvas : FrameworkElement
                 dc.DrawText(ft, new Point(pt.x, pt.y));
             }
         }
+    }
+
+    static readonly Brush ShadowBrush = MakeShadow();
+    static Brush MakeShadow()
+    {
+        var b = new RadialGradientBrush(Color.FromArgb(70, 0, 0, 0), Color.FromArgb(0, 0, 0, 0));
+        b.Freeze();
+        return b;
+    }
+    static readonly Pen RimPen = MakeRim();
+    static Pen MakeRim()
+    {
+        var p = new Pen(new SolidColorBrush(Color.FromArgb(70, 255, 255, 255)), 2) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
+        p.Freeze();
+        return p;
     }
 
     static readonly Dictionary<(Color, double), Pen> Pens = new();

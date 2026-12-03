@@ -25,12 +25,12 @@
 
 Cat Bridge is two apps that work together.
 
-**On your Windows laptop:** an always-on **Dynamic Island**, the black pill from the iPhone, sitting at the top of your screen with a cat in it.
+**On your Windows laptop:** an always-on **Dynamic Island**, the black pill from the iPhone, sitting at the top of your screen.
 - **Music:** it shows what's playing with synced lyrics.
 - **Notifications:** they drop in like on a Mac.
 - **The taskbar:** it can replace the Windows taskbar entirely.
 - **Sign-in:** it lets you sign in to Windows with your face, even if your PC has no Windows Hello camera.
-- **The desktop cat:** a small cat lives on your taskbar line and keeps you company.
+- **Desktop characters:** a cat and four original superheroes live on your taskbar line, window tops and web pages, show off their powers and spar.
 - **Cat Center:** a settings app where you control all of it.
 
 **On your iPhone:** the **Cat Bridge** app connects to your laptop from anywhere in the world through **Tailscale**, a free private network between your own devices.
@@ -54,8 +54,8 @@ There's no cloud server and no account, and nothing goes through anyone else's c
 | 🏝️ | **Dynamic Island** | A pill at the top of the screen. It shows album art, **synced lyrics** and an audio visualizer, plus short pop-ups for volume, brightness, charging, Wi-Fi and the camera or mic turning on. Hover to open a **home of widgets**: music, iPhone, system, battery, sound, alerts, timer, shelf, servers. |
 | 🧭 | **Island taskbar** | Hide the Windows taskbar and let the island do its job. You get a **dock** of pinned and open apps with **live window previews**, an **app search** (Ctrl + Alt + A), **background apps** with Quit buttons, and an orange glow when an app needs you. |
 | 🔔 | **Mac-style notifications** | Banners slide in at the top-right. They pause while you hover, and a two-finger swipe dismisses them. One-time codes get a **Copy code** button. During focus they wait quietly. |
-| 🙂 | **Cat Face sign-in** | **Face recognition on the real Windows sign-in screen**, with a "turn your head" check so a photo can't fool it. After two failed tries, it asks for your password. |
-| 🐱 | **Desktop cat** | A cat that walks on your taskbar line. It catches dropped files, reminds you to stretch, naps when you're away, and never gets in the way of a click. |
+| 🙂 | **Cat Face sign-in** | **Face recognition on the real Windows sign-in screen**: just look at the camera, even in the dark. Anti-spoofing tells a real face from a photo or a phone screen. |
+| 🐱 | **Desktop characters** | A cat plus heroes who fly, run at super speed, open portals and pound the ground. They stand on anything flat (the taskbar line, window tops, cards on web pages), jump between them and spar. They never get in the way of a click. |
 | 🔎 | **Copy text from the screen** | Press **Ctrl + Alt + T** and drag over anything (a video, a picture, a PDF, an app) to copy its text. **Ctrl + Alt + S** takes a screenshot straight onto the shelf. |
 | 🎧 | **Pill extras** | **AirPods and Bluetooth battery levels**, **download progress** with speed, camera and mic privacy dots, and a per-app volume mixer. |
 | 🎯 | **Focus** | Pomodoro timers that silence notifications and stay in sync with your iPhone's Focus. Includes weekly stats and a streak. |
@@ -143,7 +143,7 @@ cat-bridge/
 │   ├── Center/              Cat Center (the settings app)
 │   ├── Taskbar/             Island taskbar: windows, icons, app search, previews, hiding the taskbar
 │   ├── Notify/              Mac-style banners, sign-in summary
-│   ├── Cat/                 The cat (drawn in code), the desktop cat
+│   ├── Cat/                 The desktop characters: the cat, the heroes, ledges and power effects
 │   ├── FaceId/  FaceHelper/ Face set-up and checking (OpenCV YuNet + SFace)
 │   ├── FaceSignIn/          The Windows sign-in tile (credential provider, .NET Framework 4.8)
 │   ├── Installer/           Inno Setup installer script and artwork
@@ -175,6 +175,7 @@ cat-bridge/
 Issues and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first. Please report security problems privately, as described in [SECURITY.md](SECURITY.md).
 
 ## 🙏 Credits
+- **Face anti-spoofing:** [Silent-Face-Anti-Spoofing](https://github.com/minivision-ai/Silent-Face-Anti-Spoofing) MiniFASNet models (Apache 2.0) by Minivision.
 - **Face recognition:** [YuNet](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet) (MIT) and [SFace](https://github.com/opencv/opencv_zoo/tree/main/models/face_recognition_sface) (Apache 2.0) from the OpenCV model zoo, via [OpenCvSharp](https://github.com/shimat/opencvsharp).
 - **Lyrics:** [LRCLIB](https://lrclib.net).
 - **iPhone alerts:** [Bark](https://github.com/Finb/Bark).
