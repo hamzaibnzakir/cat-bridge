@@ -64,6 +64,33 @@ public static class Glass
         catch { return false; }
     }
 
+    /// <summary>
+    /// A blur that stays on even when the window is never active (Windows draws its normal backdrops flat on
+    /// inactive windows). For always-there surfaces like the dock. Call after ApplyBackdrop(w, Backdrop.None).
+    /// tint is ARGB.
+    /// </summary>
+    public static bool AlwaysBlur(Window w, uint tintArgb)
+    {
+        try
+        {
+            var h = new WindowInteropHelper(w).Handle;
+            if (h == IntPtr.Zero || !On) return false;
+            // the accent colour is ABGR
+            uint a = tintArgb >> 24, r = (tintArgb >> 16) & 0xFF, g = (tintArgb >> 8) & 0xFF, b = tintArgb & 0xFF;
+            var accent = new ACCENT_POLICY { AccentState = 4 /*ACCENT_ENABLE_ACRYLICBLURBEHIND*/, AccentFlags = 2, GradientColor = (a << 24) | (b << 16) | (g << 8) | r };
+            int size = Marshal.SizeOf(accent);
+            var ptr = Marshal.AllocHGlobal(size);
+            try
+            {
+                Marshal.StructureToPtr(accent, ptr, false);
+                var data = new WINCOMPATTRDATA { Attribute = 19 /*WCA_ACCENT_POLICY*/, Data = ptr, SizeOfData = size };
+                return SetWindowCompositionAttribute(h, ref data) != 0;
+            }
+            finally { Marshal.FreeHGlobal(ptr); }
+        }
+        catch { return false; }
+    }
+
     // ───────── brushes ─────────
 
     static Brush Freeze(Brush b) { b.Freeze(); return b; }
@@ -108,6 +135,9 @@ public static class Glass
     // ───────── Win32 ─────────
 
     [StructLayout(LayoutKind.Sequential)] struct MARGINS { public int Left, Right, Top, Bottom; }
+    [StructLayout(LayoutKind.Sequential)] struct ACCENT_POLICY { public int AccentState, AccentFlags; public uint GradientColor; public int AnimationId; }
+    [StructLayout(LayoutKind.Sequential)] struct WINCOMPATTRDATA { public int Attribute; public IntPtr Data; public int SizeOfData; }
+    [DllImport("user32.dll")] static extern int SetWindowCompositionAttribute(IntPtr h, ref WINCOMPATTRDATA d);
     [DllImport("dwmapi.dll")] static extern int DwmExtendFrameIntoClientArea(IntPtr h, ref MARGINS m);
     [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int attr, ref int v, int size);
 }

@@ -115,7 +115,9 @@ public sealed class GlassDock : Window
         Native.SetWindowLongPtr(_hwnd, W.GWL_EXSTYLE, new IntPtr(ex | W.WS_EX_TOOLWINDOW | W.WS_EX_NOACTIVATE));
         int round = 2; W.DwmSetWindowAttribute(_hwnd, 33, ref round, 4);              // rounded corners
         int edge = 0x00A09890; W.DwmSetWindowAttribute(_hwnd, 34, ref edge, 4);        // light glass edge
-        _glass = Glass.ApplyBackdrop(this, Glass.Backdrop.Acrylic);
+        // the dock is never the active window, and Windows draws its usual backdrops flat on inactive windows,
+        // so it uses the blur that stays on
+        _glass = Glass.ApplyBackdrop(this, Glass.Backdrop.None) && Glass.AlwaysBlur(this, 0x40181820);
         _plate.Background = _glass
             ? Glass.Pane(0x16, 0x06)
             : new SolidColorBrush(Color.FromArgb(0xFF, 0x1C, 0x1C, 0x21));

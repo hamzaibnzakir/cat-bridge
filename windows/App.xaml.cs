@@ -212,6 +212,7 @@ public partial class App : Application
             await Wait(2500);
             Shot(dir, "apps-glass-acrylic");
             notes.AppendLine($"glass windows: {GlassWindows.Count}, last error: {GlassWindows.LastError ?? "none"}");
+            lock (GlassWindows.Journal) foreach (var j in GlassWindows.Journal) notes.AppendLine("  " + j);
             if (_settings != null) _settings.GlassMaterial = "Mica";
             SetGlassWindows(true, save: false);
             await Wait(2000);

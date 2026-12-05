@@ -31,6 +31,8 @@ public static class GlassWindows
     public static int Count { get { lock (_done) return _done.Count; } }
     /// The last thing Windows said no to, if anything (for the log and Cat Center).
     public static string? LastError { get; private set; }
+    /// What happened per window, newest last (for the log and checks).
+    public static readonly List<string> Journal = new();
 
     public static bool Supported => Environment.OSVersion.Version.Build >= 22621;
 
@@ -109,6 +111,7 @@ public static class GlassWindows
         int edge = unchecked((int)_edge); hr |= DwmSetWindowAttribute(h, 34, ref edge, 4);
         int backdrop = (int)_material; int bhr = DwmSetWindowAttribute(h, 38, ref backdrop, 4);
         if (bhr != 0 || hr != 0) LastError = $"0x{(bhr != 0 ? bhr : hr):X8} on \"{Class(h)}\"";
+        lock (Journal) { Journal.Add($"{Class(h)} hr=0x{hr:X8} backdrop=0x{bhr:X8}"); if (Journal.Count > 200) Journal.RemoveAt(0); }
         lock (_done) _done.Add(h);
     }
 
