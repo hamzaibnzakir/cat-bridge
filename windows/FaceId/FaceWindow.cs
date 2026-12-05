@@ -87,8 +87,8 @@ public sealed class FaceWindow : Window
 
         Content = new Border
         {
-            Background = Fz(Color.FromRgb(0x0B, 0x0B, 0x0D)), CornerRadius = new CornerRadius(36),
-            BorderBrush = Fz(Color.FromRgb(0x24, 0x24, 0x28)), BorderThickness = new Thickness(1),
+            Background = Glass.PopupFill(Color.FromRgb(0x0B, 0x0B, 0x0D), 0xF0), CornerRadius = new CornerRadius(36),
+            BorderBrush = Glass.PopupEdge(Color.FromRgb(0x24, 0x24, 0x28)), BorderThickness = new Thickness(1),
             Padding = new Thickness(26, 24, 26, 22), Child = stack,
         };
 

@@ -36,6 +36,7 @@ public partial class App : Application
         SmoothScroll.Install();
         base.OnStartup(e);
         var settings = _settings = AppSettings.Load();
+        Glass.Wanted = settings.GlassUi;
         var win = _win = new IslandWindow(settings);
         win.Show();
 
@@ -56,6 +57,10 @@ public partial class App : Application
         Stage.Ledges.UseWindows = settings.CharactersOnWindows;
         Stage.Cast.SparEnabled = settings.HeroSpar;
         foreach (var id in settings.Heroes.ToList()) ShowHero(id);
+
+        // --snapshot <folder>: screenshots of the main screens for automated visual checks (CI), then quit
+        int snap = Array.FindIndex(e.Args, a => a.Equals("--snapshot", StringComparison.OrdinalIgnoreCase));
+        if (snap >= 0 && snap + 1 < e.Args.Length) _ = Snapshot(e.Args[snap + 1]);
 
         // warm up face recognition in the background so the camera check starts fast
         if (FaceId.FaceStore.Exists)
@@ -156,6 +161,45 @@ public partial class App : Application
     }
 
     readonly Dictionary<string, Heroes.HeroWindow> _heroes = new();
+
+    async System.Threading.Tasks.Task Snapshot(string dir)
+    {
+        try
+        {
+            Directory.CreateDirectory(dir);
+            await System.Threading.Tasks.Task.Delay(4000);
+            foreach (var h in Heroes.HeroLook.All) ShowHero(h.Id); // shown, not saved
+            if (_pet == null) CreatePet();
+            await System.Threading.Tasks.Task.Delay(5000);
+            Shot(dir, "desktop-characters");
+            _win?.ShowIslandPage("home");
+            await System.Threading.Tasks.Task.Delay(1500);
+            Shot(dir, "island-open");
+            foreach (var page in new[] { "home", "glass", "cat", "island", "face" })
+            {
+                Center.CenterWindow.Open(_win!, page);
+                await System.Threading.Tasks.Task.Delay(2200);
+                Shot(dir, "center-" + page);
+            }
+            Center.CenterWindow.Current?.Close();
+            var first = Stage.Cast.Heroes.FirstOrDefault();
+            if (first != null && Stage.Cast.StartMatch(first))
+            {
+                for (int i = 0; i < 6; i++) { await System.Threading.Tasks.Task.Delay(1200); Shot(dir, "spar-" + i); }
+            }
+            File.WriteAllText(Path.Combine(dir, "done.txt"), "ok " + DateTime.Now.ToString("O") + " glass=" + Glass.On + " build=" + Environment.OSVersion.Version);
+        }
+        catch (Exception ex) { File.WriteAllText(Path.Combine(dir, "error.txt"), ex.ToString()); }
+        finally { Shutdown(); }
+    }
+
+    static void Shot(string dir, string name)
+    {
+        var b = System.Windows.Forms.Screen.PrimaryScreen!.Bounds;
+        using var bmp = new System.Drawing.Bitmap(b.Width, b.Height);
+        using (var g = System.Drawing.Graphics.FromImage(bmp)) g.CopyFromScreen(b.X, b.Y, 0, 0, b.Size, System.Drawing.CopyPixelOperation.SourceCopy | System.Drawing.CopyPixelOperation.CaptureBlt);
+        bmp.Save(Path.Combine(dir, name + ".png"), System.Drawing.Imaging.ImageFormat.Png);
+    }
 
     public bool HeroVisible(string id) => _heroes.ContainsKey(id);
 

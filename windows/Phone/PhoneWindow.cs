@@ -190,8 +190,9 @@ public sealed class PhoneWindow : Window
                 return IntPtr.Zero;
             });
             int on = 1; DwmSetWindowAttribute(h, 20, ref on, 4);
-            int caption = 0x00100E0E; DwmSetWindowAttribute(h, 35, ref caption, 4);
             int round = 2; DwmSetWindowAttribute(h, 33, ref round, 4);
+            // liquid glass: a real frosted backdrop behind the whole window, title bar included
+            if (!DynamicIsland.Glass.ApplyBackdrop(this)) { Background = new SolidColorBrush(Color.FromRgb(0x0E, 0x0E, 0x10)); int caption = 0x00100E0E; DwmSetWindowAttribute(h, 35, ref caption, 4); }
         };
         Closed += (_, _) => { _hid.Changed -= OnHidChanged; _tick.Stop(); _open = null; };
         UpdateStatus();

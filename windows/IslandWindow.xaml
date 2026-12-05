@@ -145,6 +145,18 @@
                 </LinearGradientBrush>
             </Border.BorderBrush>
             <Grid x:Name="Body" ClipToBounds="True">
+                <!-- liquid glass sheen: light pooling at the top of the glass, rounded like the island itself -->
+                <Border x:Name="Sheen" IsHitTestVisible="False" CornerRadius="{Binding CornerRadius, ElementName=Island}" Margin="-1">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                            <GradientStop Color="#1CFFFFFF" Offset="0"/>
+                            <GradientStop Color="#08FFFFFF" Offset="0.16"/>
+                            <GradientStop Color="#00FFFFFF" Offset="0.42"/>
+                            <GradientStop Color="#00FFFFFF" Offset="0.86"/>
+                            <GradientStop Color="#0AFFFFFF" Offset="1"/>
+                        </LinearGradientBrush>
+                    </Border.Background>
+                </Border>
 
                 <!-- ═════════ COMPACT PILL ═════════ -->
                 <Grid x:Name="CompactView" Margin="13,0" HorizontalAlignment="Stretch">
@@ -163,7 +175,7 @@
 
                     <Grid VerticalAlignment="Center">
                         <TextBlock x:Name="CompactClock" FontSize="13" FontWeight="SemiBold" Text="00:00"/>
-                        <Border x:Name="CompactArt" Width="22" Height="22" CornerRadius="6" Background="{StaticResource Card}" Visibility="Collapsed">
+                        <Border x:Name="CompactArt" Width="22" Height="22" CornerRadius="6" Background="{DynamicResource Card}" Visibility="Collapsed">
                             <TextBlock x:Name="CompactArtGlyph" FontFamily="{StaticResource Icons}" Text="&#xE8D6;" FontSize="10"
                                        HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource Accent}"/>
                         </Border>
@@ -213,7 +225,7 @@
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <Border x:Name="ToastArt" Width="44" Height="44" CornerRadius="12" Background="{StaticResource Card}" VerticalAlignment="Center">
+                    <Border x:Name="ToastArt" Width="44" Height="44" CornerRadius="12" Background="{DynamicResource Card}" VerticalAlignment="Center">
                         <TextBlock x:Name="ToastGlyph" FontFamily="{StaticResource Icons}" FontSize="18"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource Accent}"/>
                     </Border>
@@ -221,7 +233,7 @@
                         <TextBlock x:Name="ToastTitle" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                         <TextBlock x:Name="ToastSub" FontSize="12" Foreground="{StaticResource Dim}" TextTrimming="CharacterEllipsis"/>
                         <Grid x:Name="ToastBar" Height="4" Margin="0,7,0,0" Visibility="Collapsed">
-                            <Border Background="{StaticResource Track}" CornerRadius="2"/>
+                            <Border Background="{DynamicResource Track}" CornerRadius="2"/>
                             <Border Background="{DynamicResource Accent}" CornerRadius="2" RenderTransformOrigin="0,0.5">
                                 <Border.RenderTransform><ScaleTransform x:Name="ToastBarScale" ScaleX="0.5"/></Border.RenderTransform>
                             </Border>
@@ -287,7 +299,7 @@
                                     <ColumnDefinition Width="88"/>
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
-                                <Border x:Name="MediaArt" Width="88" Height="88" CornerRadius="18" Background="{StaticResource Card}">
+                                <Border x:Name="MediaArt" Width="88" Height="88" CornerRadius="18" Background="{DynamicResource Card}">
                                     <TextBlock x:Name="MediaArtGlyph" FontFamily="{StaticResource Icons}" Text="&#xE8D6;" FontSize="28"
                                                HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource Accent}"/>
                                 </Border>
@@ -296,7 +308,7 @@
                                     <TextBlock x:Name="MediaArtist" FontSize="12.5" Foreground="{StaticResource Dim}" TextTrimming="CharacterEllipsis" Margin="0,1,0,0"/>
                                     <Grid x:Name="ProgressTrack" Height="12" Margin="0,8,0,0" Background="Transparent" Cursor="Hand"
                                           MouseLeftButtonDown="ProgressTrack_MouseLeftButtonDown">
-                                        <Border Height="4" Background="{StaticResource Track}" CornerRadius="2"/>
+                                        <Border Height="4" Background="{DynamicResource Track}" CornerRadius="2"/>
                                         <Border Height="4" Background="White" CornerRadius="2" RenderTransformOrigin="0,0.5">
                                             <Border.RenderTransform><ScaleTransform x:Name="ProgressScale" ScaleX="0"/></Border.RenderTransform>
                                         </Border>
@@ -339,21 +351,21 @@
                             <Grid Height="30">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="58"/><ColumnDefinition Width="*"/><ColumnDefinition Width="92"/></Grid.ColumnDefinitions>
                                 <TextBlock Style="{StaticResource Label}" Text="CPU"/>
-                                <Grid Grid.Column="1" Height="6"><Border Background="{StaticResource Track}" CornerRadius="3"/>
+                                <Grid Grid.Column="1" Height="6"><Border Background="{DynamicResource Track}" CornerRadius="3"/>
                                     <Border Background="{DynamicResource Accent}" CornerRadius="3" RenderTransformOrigin="0,0.5"><Border.RenderTransform><ScaleTransform x:Name="CpuScale" ScaleX="0"/></Border.RenderTransform></Border></Grid>
                                 <TextBlock x:Name="CpuText" Grid.Column="2" Style="{StaticResource Value}"/>
                             </Grid>
                             <Grid Height="30">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="58"/><ColumnDefinition Width="*"/><ColumnDefinition Width="92"/></Grid.ColumnDefinitions>
                                 <TextBlock Style="{StaticResource Label}" Text="GPU"/>
-                                <Grid Grid.Column="1" Height="6"><Border Background="{StaticResource Track}" CornerRadius="3"/>
+                                <Grid Grid.Column="1" Height="6"><Border Background="{DynamicResource Track}" CornerRadius="3"/>
                                     <Border Background="#64D2FF" CornerRadius="3" RenderTransformOrigin="0,0.5"><Border.RenderTransform><ScaleTransform x:Name="GpuScale" ScaleX="0"/></Border.RenderTransform></Border></Grid>
                                 <TextBlock x:Name="GpuText" Grid.Column="2" Style="{StaticResource Value}"/>
                             </Grid>
                             <Grid Height="30">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="58"/><ColumnDefinition Width="*"/><ColumnDefinition Width="92"/></Grid.ColumnDefinitions>
                                 <TextBlock Style="{StaticResource Label}" Text="RAM"/>
-                                <Grid Grid.Column="1" Height="6"><Border Background="{StaticResource Track}" CornerRadius="3"/>
+                                <Grid Grid.Column="1" Height="6"><Border Background="{DynamicResource Track}" CornerRadius="3"/>
                                     <Border Background="#BF5AF2" CornerRadius="3" RenderTransformOrigin="0,0.5"><Border.RenderTransform><ScaleTransform x:Name="RamScale" ScaleX="0"/></Border.RenderTransform></Border></Grid>
                                 <TextBlock x:Name="RamText" Grid.Column="2" Style="{StaticResource Value}"/>
                             </Grid>
@@ -381,7 +393,7 @@
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="*"/>
                             </Grid.RowDefinitions>
-                            <Border Background="{StaticResource Card}" CornerRadius="16" Height="34" Margin="0,0,0,10">
+                            <Border Background="{DynamicResource Card}" CornerRadius="16" Height="34" Margin="0,0,0,10">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <TextBox x:Name="PromptBox" Background="Transparent" BorderThickness="0" Foreground="White" CaretBrush="{DynamicResource Accent}"
@@ -394,19 +406,19 @@
                             </Border>
                             <TextBlock Grid.Row="1" Style="{StaticResource Label}" Text="HERMES QUEUE" FontSize="10.5" FontWeight="SemiBold"/>
                             <UniformGrid x:Name="QueueChips" Grid.Row="2" Columns="4" Margin="0,6,0,0">
-                                <Border Background="{StaticResource Card}" CornerRadius="12" Margin="0,0,6,0" Padding="0,7">
+                                <Border Background="{DynamicResource Card}" CornerRadius="12" Margin="0,0,6,0" Padding="0,7">
                                     <StackPanel><TextBlock x:Name="QPending" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" Text="–"/>
                                         <TextBlock Text="pending" FontSize="10.5" Foreground="{StaticResource Dim}" HorizontalAlignment="Center"/></StackPanel>
                                 </Border>
-                                <Border Background="{StaticResource Card}" CornerRadius="12" Margin="0,0,6,0" Padding="0,7">
+                                <Border Background="{DynamicResource Card}" CornerRadius="12" Margin="0,0,6,0" Padding="0,7">
                                     <StackPanel><TextBlock x:Name="QRunning" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" Foreground="#FFD60A" Text="–"/>
                                         <TextBlock Text="running" FontSize="10.5" Foreground="{StaticResource Dim}" HorizontalAlignment="Center"/></StackPanel>
                                 </Border>
-                                <Border Background="{StaticResource Card}" CornerRadius="12" Margin="0,0,6,0" Padding="0,7">
+                                <Border Background="{DynamicResource Card}" CornerRadius="12" Margin="0,0,6,0" Padding="0,7">
                                     <StackPanel><TextBlock x:Name="QDone" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" Foreground="{DynamicResource Accent}" Text="–"/>
                                         <TextBlock Text="done" FontSize="10.5" Foreground="{StaticResource Dim}" HorizontalAlignment="Center"/></StackPanel>
                                 </Border>
-                                <Border Background="{StaticResource Card}" CornerRadius="12" Padding="0,7">
+                                <Border Background="{DynamicResource Card}" CornerRadius="12" Padding="0,7">
                                     <StackPanel><TextBlock x:Name="QFailed" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" Foreground="#FF453A" Text="–"/>
                                         <TextBlock Text="failed" FontSize="10.5" Foreground="{StaticResource Dim}" HorizontalAlignment="Center"/></StackPanel>
                                 </Border>
@@ -473,7 +485,7 @@
                             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                             <Grid Margin="0,0,0,6">
                                 <TextBlock x:Name="AlertsCount" Style="{StaticResource Label}" FontSize="10.5" FontWeight="SemiBold" Text="NOTIFICATIONS"/>
-                                <Button x:Name="AlertsClear" Style="{StaticResource Chip}" Background="{StaticResource Card}" Content="Clear" Padding="9,2" FontSize="11"
+                                <Button x:Name="AlertsClear" Style="{StaticResource Chip}" Background="{DynamicResource Card}" Content="Clear" Padding="9,2" FontSize="11"
                                         HorizontalAlignment="Right" Margin="0" Click="AlertsClear_Click"/>
                             </Grid>
                             <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Hidden">
@@ -481,7 +493,7 @@
                             </ScrollViewer>
                             <StackPanel x:Name="AlertsMsgPanel" Grid.Row="1" VerticalAlignment="Center" Visibility="Collapsed">
                                 <TextBlock x:Name="AlertsMsg" FontSize="12.5" Foreground="{StaticResource Dim}" TextWrapping="Wrap" TextAlignment="Center"/>
-                                <Button x:Name="AlertsSettingsBtn" Style="{StaticResource Chip}" Background="{StaticResource Card}" Foreground="{DynamicResource Accent}"
+                                <Button x:Name="AlertsSettingsBtn" Style="{StaticResource Chip}" Background="{DynamicResource Card}" Foreground="{DynamicResource Accent}"
                                         Content="Open notification settings" HorizontalAlignment="Center" Margin="0,10,0,0" Click="AlertsSettings_Click"/>
                             </StackPanel>
                         </Grid>
@@ -496,7 +508,7 @@
                             </Grid.RowDefinitions>
                             <Grid>
                                 <TextBlock Style="{StaticResource Label}" FontSize="10.5" FontWeight="SemiBold" Text="SHELF · drag files here, drag them back out"/>
-                                <Button Style="{StaticResource Chip}" Background="{StaticResource Card}" Content="Clear" Padding="9,2" FontSize="11"
+                                <Button Style="{StaticResource Chip}" Background="{DynamicResource Card}" Content="Clear" Padding="9,2" FontSize="11"
                                         HorizontalAlignment="Right" Margin="0" Click="ShelfClear_Click"/>
                             </Grid>
                             <Border x:Name="ShelfDrop" Grid.Row="1" Margin="0,6,0,0" CornerRadius="14" BorderThickness="1.5" BorderBrush="#2C2C2E" Background="#0E0E10">
@@ -519,16 +531,16 @@
                             <TextBlock x:Name="TimerBig" FontSize="46" FontWeight="Light" HorizontalAlignment="Center" Text="00:00"
                                        FontFamily="Segoe UI Variable Display, Segoe UI"/>
                             <Grid Height="4" Margin="40,6,40,16">
-                                <Border Background="{StaticResource Track}" CornerRadius="2"/>
+                                <Border Background="{DynamicResource Track}" CornerRadius="2"/>
                                 <Border Background="{DynamicResource Accent}" CornerRadius="2" RenderTransformOrigin="0,0.5">
                                     <Border.RenderTransform><ScaleTransform x:Name="TimerScale" ScaleX="0"/></Border.RenderTransform>
                                 </Border>
                             </Grid>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                <Button Style="{StaticResource Chip}" Background="{StaticResource Card}" Content="5 min" Tag="5" Click="TimerPreset_Click"/>
-                                <Button Style="{StaticResource Chip}" Background="{StaticResource Card}" Content="15 min" Tag="15" Click="TimerPreset_Click"/>
-                                <Button Style="{StaticResource Chip}" Background="{StaticResource Card}" Content="25 min" Tag="25" Click="TimerPreset_Click"/>
-                                <Button Style="{StaticResource Chip}" Background="{StaticResource Card}" Content="45 min" Tag="45" Click="TimerPreset_Click"/>
+                                <Button Style="{StaticResource Chip}" Background="{DynamicResource Card}" Content="5 min" Tag="5" Click="TimerPreset_Click"/>
+                                <Button Style="{StaticResource Chip}" Background="{DynamicResource Card}" Content="15 min" Tag="15" Click="TimerPreset_Click"/>
+                                <Button Style="{StaticResource Chip}" Background="{DynamicResource Card}" Content="25 min" Tag="25" Click="TimerPreset_Click"/>
+                                <Button Style="{StaticResource Chip}" Background="{DynamicResource Card}" Content="45 min" Tag="45" Click="TimerPreset_Click"/>
                                 <Button x:Name="TimerStop" Style="{StaticResource Chip}" Background="#3A1C1C" Foreground="#FF6961" Content="Stop" Click="TimerStop_Click"/>
                             </StackPanel>
                         </StackPanel>

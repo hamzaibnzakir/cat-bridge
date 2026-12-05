@@ -72,7 +72,9 @@ public sealed class PetWindow : Window, Stage.IActor
         _bubbleBody = new StackPanel();
         _bubble = new Border
         {
-            Background = new SolidColorBrush(Color.FromRgb(0xFF, 0xF8, 0xF0)),
+            Background = Glass.Wanted ? Glass.Frost() : new SolidColorBrush(Color.FromRgb(0xFF, 0xF8, 0xF0)),
+            BorderBrush = Glass.Wanted ? Glass.Rim(0x90) : null,
+            BorderThickness = new Thickness(Glass.Wanted ? 1 : 0),
             CornerRadius = new CornerRadius(14),
             Padding = new Thickness(11, 8, 11, 8),
             MaxWidth = 250,
@@ -82,7 +84,7 @@ public sealed class PetWindow : Window, Stage.IActor
         var tail = new System.Windows.Shapes.Path
         {
             Data = Geometry.Parse("M0,0 L14,0 L7,8 Z"),
-            Fill = _bubble.Background,
+            Fill = Glass.Wanted ? new SolidColorBrush(Color.FromArgb(0xE6, 0xF1, 0xF2, 0xF8)) : _bubble.Background,
             HorizontalAlignment = HorizontalAlignment.Center,
             Margin = new Thickness(0, -1, 0, 0),
         };

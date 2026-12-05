@@ -1,0 +1,93 @@
+{
+  "manifest_version": 3,
+  "name": "Liquid Glass Aurora",
+  "version": "1.0",
+  "description": "Frosted glass Chrome theme that matches the Cat Bridge Liquid Glass wallpaper.",
+  "theme": {
+    "images": {
+      "theme_frame": "images/frame.png",
+      "theme_frame_inactive": "images/frame_inactive.png",
+      "theme_toolbar": "images/toolbar.png",
+      "theme_ntp_background": "images/ntp.jpg"
+    },
+    "colors": {
+      "frame": [
+        30,
+        28,
+        67
+      ],
+      "frame_inactive": [
+        24,
+        22,
+        52
+      ],
+      "toolbar": [
+        48,
+        44,
+        105
+      ],
+      "tab_text": [
+        255,
+        255,
+        255
+      ],
+      "tab_background_text": [
+        196,
+        200,
+        214
+      ],
+      "bookmark_text": [
+        232,
+        234,
+        242
+      ],
+      "ntp_background": [
+        22,
+        20,
+        48
+      ],
+      "ntp_text": [
+        255,
+        255,
+        255
+      ],
+      "ntp_link": [
+        170,
+        205,
+        255
+      ],
+      "omnibox_background": [
+        26,
+        24,
+        57
+      ],
+      "omnibox_text": [
+        240,
+        242,
+        248
+      ],
+      "toolbar_button_icon": [
+        228,
+        232,
+        244
+      ],
+      "button_background": [
+        255,
+        255,
+        255,
+        0.08
+      ]
+    },
+    "tints": {
+      "buttons": [
+        -1,
+        -1,
+        0.95
+      ]
+    },
+    "properties": {
+      "ntp_background_alignment": "center",
+      "ntp_background_repeat": "no-repeat"
+    }
+  }
+}

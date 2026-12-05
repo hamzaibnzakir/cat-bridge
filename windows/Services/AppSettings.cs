@@ -30,6 +30,10 @@ public sealed class AppSettings
     public bool HeroSpar { get; set; } = true;
     /// <summary>Characters stand on window tops and the cards of the page you're using, not just the taskbar line.</summary>
     public bool CharactersOnWindows { get; set; } = true;
+    /// <summary>Cat Bridge's own windows use liquid glass (frosted backdrops, glass cards) where Windows supports it.</summary>
+    public bool GlassUi { get; set; } = true;
+    /// <summary>Which Liquid Glass wallpaper the whole-PC look uses: Aurora, Ocean or Ember.</summary>
+    public string GlassWallpaper { get; set; } = "Aurora";
     /// <summary>The cat reminds you to stretch after this many minutes of continuous work. 0 = off.</summary>
     public int BreakReminderMinutes { get; set; } = 50;
 

@@ -43,6 +43,7 @@ public sealed partial class CenterWindow : Window
         ("notifications", "", "Notifications", "Mac-style banners, forwarding and the sign-in screen"),
         ("iphone", "", "iPhone", "Cat Bridge over Tailscale, alerts with Bark"),
         ("island", "", "Island", "Widgets, colours and timing"),
+        ("glass", "\uE790", "Liquid Glass", "A whole new look for your PC"),
         ("cat", "", "Characters", "The cat and the heroes on your desktop"),
         ("files", "", "Files and clipboard", "The shelf and what your iPhone sends"),
         ("focus", "\uE708", "Focus", "One focus for your laptop and iPhone"),
@@ -50,6 +51,8 @@ public sealed partial class CenterWindow : Window
         ("servers", "", "Servers", "Watch your VPS and tunnels"),
         ("general", "", "General", "Start-up, shortcuts and about"),
     };
+
+    public static CenterWindow? Current => _open;
 
     public static void Open(IslandWindow island, string page = "home")
     {
@@ -187,6 +190,7 @@ public sealed partial class CenterWindow : Window
             case "iphone": IPhonePage(); break;
             case "island": IslandPage(); break;
             case "cat": CatPage(); break;
+            case "glass": GlassPage(); break;
             case "files": FilesPage(); break;
             case "face": FacePage(); break;
             case "focus": FocusPage(); break;
@@ -207,8 +211,12 @@ public sealed partial class CenterWindow : Window
     {
         var h = new WindowInteropHelper(this).Handle;
         int on = 1; DwmSetWindowAttribute(h, 20, ref on, 4);              // dark title bar
+        int round = 2; DwmSetWindowAttribute(h, 33, ref round, 4);
+        // liquid glass: Windows draws a real frosted backdrop behind the whole window, title bar included
+        if (Glass.ApplyBackdrop(this)) return;
+        // no glass here (Windows 10, older Windows 11, or transparency off): solid and tidy instead
+        Background = new SolidColorBrush(Color.FromRgb(0x0E, 0x0E, 0x10));
         int caption = 0x00100E0E; DwmSetWindowAttribute(h, 35, ref caption, 4); // caption colour = page background
         int border = 0x002B2626; DwmSetWindowAttribute(h, 34, ref border, 4);
-        int round = 2; DwmSetWindowAttribute(h, 33, ref round, 4);
     }
 }

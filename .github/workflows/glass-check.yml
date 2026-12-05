@@ -1,0 +1,111 @@
+name: Glass check
+
+# Runs the Liquid Glass helper script against a stand-in Windhawk registry, and takes screenshots of the app
+# (Cat Center pages, island, characters) on a real Windows desktop so the look can be checked by eye.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['wip/**']
+
+jobs:
+  check:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Build
+        working-directory: windows
+        run: dotnet publish DynamicIsland.csproj -c Release -r win-x64 --self-contained false -o out
+
+      - name: Test the Windhawk glass script (apply, apply again, undo)
+        shell: powershell
+        working-directory: windows
+        run: |
+          $ErrorActionPreference = 'Stop'
+          function Check($cond, $what) { if (-not $cond) { throw "FAILED: $what" } else { Write-Host "ok: $what" } }
+          $base = 'HKLM:\SOFTWARE\Windhawk\Engine'
+          New-Item "$base\Mods\windows-11-taskbar-styler\Settings" -Force | Out-Null
+          Set-ItemProperty "$base\Mods\windows-11-taskbar-styler" -Name LibraryFileName -Value 'taskbar.dll'
+          Set-ItemProperty "$base\Mods\windows-11-taskbar-styler\Settings" -Name theme -Value 'WinXP'
+          New-Item "$base\Mods\custom-corner-radius" -Force | Out-Null
+          Set-ItemProperty "$base\Mods\custom-corner-radius" -Name LibraryFileName -Value 'corners.dll'
+          New-Item "$base\Mods\translucent-windows" -Force | Out-Null
+          Set-ItemProperty "$base\Mods\translucent-windows" -Name LibraryFileName -Value 'tw.dll'
+          New-Item "$base\Settings" -Force | Out-Null
+          Set-ItemProperty "$base\Settings" -Name Include -Value 'foo.exe'
+
+          $plan = Join-Path $env:TEMP 'plan.json'
+          @{ mods = @(
+              @{ id = 'windows-11-taskbar-styler'; settings = @{ theme = 'LiquidGlass2' } },
+              @{ id = 'windows-11-start-menu-styler'; settings = @{ theme = 'LiquidGlass2' } },
+              @{ id = 'translucent-windows'; settings = @{} },
+              @{ id = 'custom-corner-radius'; settings = @{ radius = 14; smallRadius = 8 }; needsDwm = $true }
+          ) } | ConvertTo-Json -Depth 5 | Set-Content $plan
+
+          $out = Join-Path $env:TEMP 'out.json'
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File Theme\Apply-WindhawkGlass.ps1 -Action apply -Plan $plan -Out $out
+          $r = Get-Content $out -Raw | ConvertFrom-Json
+          Write-Host ($r | ConvertTo-Json -Depth 5)
+          Check $r.ok 'apply ok'
+          Check (@($r.applied) -contains 'windows-11-taskbar-styler') 'taskbar applied'
+          Check (@($r.applied) -contains 'translucent-windows') 'mod with no settings counted'
+          Check (@($r.skipped) -contains 'windows-11-start-menu-styler') 'missing mod skipped'
+          Check ((Get-ItemProperty "$base\Mods\windows-11-taskbar-styler\Settings").theme -eq 'LiquidGlass2') 'theme set'
+          Check ((Get-ItemProperty "$base\Mods\custom-corner-radius\Settings").radius -eq 14) 'radius set'
+          Check ((Get-Item "$base\Mods\custom-corner-radius\Settings").GetValueKind('radius') -eq 'DWord') 'radius is a DWORD'
+          Check ((Get-ItemProperty "$base\Mods\windows-11-taskbar-styler").SettingsChangeTime -gt 0) 'change time bumped'
+          Check ((Get-ItemProperty "$base\Settings").Include -eq 'foo.exe|dwm.exe') 'dwm.exe added to the process list'
+
+          # applying twice must keep the ORIGINAL values for undo
+          Set-ItemProperty "$base\Mods\windows-11-taskbar-styler\Settings" -Name theme -Value 'SomethingElse'
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File Theme\Apply-WindhawkGlass.ps1 -Action apply -Plan $plan -Out $out
+          Check ((Get-Content $out -Raw | ConvertFrom-Json).ok) 'second apply ok'
+          Check ((Get-ItemProperty "$base\Settings").Include -eq 'foo.exe|dwm.exe') 'dwm.exe not added twice'
+
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File Theme\Apply-WindhawkGlass.ps1 -Action undo -Out $out
+          $u = Get-Content $out -Raw | ConvertFrom-Json
+          Write-Host ($u | ConvertTo-Json -Depth 5)
+          Check $u.ok 'undo ok'
+          Check ((Get-ItemProperty "$base\Mods\windows-11-taskbar-styler\Settings").theme -eq 'WinXP') 'theme restored to the original'
+          Check ($null -eq (Get-ItemProperty "$base\Mods\custom-corner-radius\Settings" -Name radius -ErrorAction SilentlyContinue)) 'radius removed again'
+          Check ((Get-ItemProperty "$base\Settings").Include -eq 'foo.exe') 'process list restored'
+          Check (-not (Test-Path "$env:ProgramData\CatBridge\windhawk-glass-backup.json")) 'backup cleared'
+
+          # a restore point may not be possible on a server; it must still answer cleanly
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File Theme\Apply-WindhawkGlass.ps1 -Action restorepoint -Out $out
+          $p = Get-Content $out -Raw | ConvertFrom-Json
+          Write-Host ($p | ConvertTo-Json)
+          Check ($null -ne $p) 'restore point answered'
+          Remove-Item 'HKLM:\SOFTWARE\Windhawk' -Recurse -Force
+
+      - name: Screenshots
+        shell: powershell
+        working-directory: windows
+        run: |
+          # dark mode, transparency on, and our wallpaper, like after the Liquid Glass setup
+          $p = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
+          New-Item $p -Force | Out-Null
+          Set-ItemProperty $p -Name AppsUseLightTheme -Value 0 -Type DWord
+          Set-ItemProperty $p -Name SystemUsesLightTheme -Value 0 -Type DWord
+          Set-ItemProperty $p -Name EnableTransparency -Value 1 -Type DWord
+          Add-Type 'using System.Runtime.InteropServices; public static class W { [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern bool SystemParametersInfo(uint a, uint b, string c, uint d); }'
+          [W]::SystemParametersInfo(0x14, 0, (Resolve-Path out\Theme\Wallpapers\LiquidGlass-Aurora.jpg).Path, 3) | Out-Null
+          $snap = Join-Path $PWD 'snaps'
+          $proc = Start-Process -FilePath out\DynamicIsland.exe -ArgumentList '--snapshot', "`"$snap`"" -PassThru
+          if (-not $proc.WaitForExit(240000)) { $proc.Kill(); Write-Host 'timed out' }
+          Get-ChildItem $snap | Format-Table Name, Length
+          if (Test-Path "$snap\error.txt") { Get-Content "$snap\error.txt" }
+          if (Test-Path "$snap\done.txt") { Get-Content "$snap\done.txt" }
+          $log = Join-Path $env:LOCALAPPDATA 'DynamicIsland\log.txt'
+          if (Test-Path $log) { Copy-Item $log "$snap\app-log.txt" }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: glass-snapshots
+          path: windows/snaps

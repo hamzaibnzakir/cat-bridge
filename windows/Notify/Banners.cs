@@ -88,8 +88,8 @@ public sealed class BannerHost : Window
         var card = new Card
         {
             Width = CardWidth, Margin = new Thickness(0, 0, 0, 10), CornerRadius = new CornerRadius(18),
-            Background = new SolidColorBrush(Color.FromArgb(0xF2, 0x1E, 0x1E, 0x22)),
-            BorderBrush = new SolidColorBrush(Color.FromArgb(0x26, 0xFF, 0xFF, 0xFF)),
+            Background = Glass.Wanted ? Glass.Smoke(0xE6) : new SolidColorBrush(Color.FromArgb(0xF2, 0x1E, 0x1E, 0x22)),
+            BorderBrush = Glass.Wanted ? Glass.Rim(0x66) : new SolidColorBrush(Color.FromArgb(0x26, 0xFF, 0xFF, 0xFF)),
             BorderThickness = new Thickness(1), Padding = new Thickness(13, 12, 14, 12), Cursor = Cursors.Hand,
             Effect = new DropShadowEffect { BlurRadius = 26, ShadowDepth = 6, Direction = 270, Opacity = 0.45, Color = Colors.Black },
             RenderTransform = new TranslateTransform(), Opacity = 0,

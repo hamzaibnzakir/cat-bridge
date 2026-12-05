@@ -94,8 +94,8 @@ public sealed class HeroWindow : Window, IActor, IFighter
         _bubbleBody = new StackPanel();
         _bubble = new Border
         {
-            Background = new SolidColorBrush(Color.FromArgb(0xF0, 0x16, 0x18, 0x20)),
-            BorderBrush = new SolidColorBrush(Color.FromArgb(0x66, look.Power.R, look.Power.G, look.Power.B)),
+            Background = Glass.Wanted ? Glass.Smoke(0xE6) : new SolidColorBrush(Color.FromArgb(0xF0, 0x16, 0x18, 0x20)),
+            BorderBrush = Glass.Wanted ? Glass.Rim(0x70) : new SolidColorBrush(Color.FromArgb(0x66, look.Power.R, look.Power.G, look.Power.B)),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(14),
             Padding = new Thickness(11, 8, 11, 9),
@@ -114,7 +114,7 @@ public sealed class HeroWindow : Window, IActor, IFighter
         _bubbleWrap.Children.Add(_bubble);
         _bubbleWrap.Children.Add(new System.Windows.Shapes.Path
         {
-            Data = Geometry.Parse("M0,0 L14,0 L7,8 Z"), Fill = _bubble.Background, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, -1, 0, 0),
+            Data = Geometry.Parse("M0,0 L14,0 L7,8 Z"), Fill = Glass.Wanted ? new SolidColorBrush(Color.FromArgb(0xFA, 0x12, 0x12, 0x16)) : _bubble.Background, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, -1, 0, 0),
         });
 
         var root = new Grid();

@@ -93,6 +93,7 @@ public partial class IslandWindow : Window
     {
         _s = s;
         InitializeComponent();
+        ApplyGlassLook();
         _media = new MediaService(Dispatcher);
         _notes = new NotificationService(Dispatcher);
         _bars = new[] { Bar0, Bar1, Bar2, Bar3, Bar4 };
@@ -1499,4 +1500,25 @@ public partial class IslandWindow : Window
     static string Fmt(TimeSpan t) => t.TotalHours >= 1 ? $"{(int)t.TotalHours}:{t.Minutes:00}:{t.Seconds:00}" : $"{(int)t.TotalMinutes}:{t.Seconds:00}";
 
     static string Rate(double bps) => bps >= 1 << 20 ? $"{bps / (1 << 20):0.0} MB/s" : bps >= 1024 ? $"{bps / 1024:0} KB/s" : $"{bps:0} B/s";
+
+    /// Liquid glass inside the island: frosted panes for cards and tracks, a brighter refracting rim and a sheen
+    /// of light on the black glass. Off = the original flat dark look.
+    void ApplyGlassLook()
+    {
+        if (!Glass.Wanted) { Sheen.Visibility = Visibility.Collapsed; return; }
+        Resources["Card"] = Glass.Pane(0x1C, 0x0C);
+        Resources["CardHover"] = Glass.Pane(0x2C, 0x18);
+        Resources["CardEdge"] = Glass.Rim(0x44);
+        var track = new SolidColorBrush(Color.FromArgb(0x2E, 0xFF, 0xFF, 0xFF)); track.Freeze();
+        Resources["Track"] = track;
+        var rim = new LinearGradientBrush(new GradientStopCollection
+        {
+            new(Color.FromArgb(0x5C, 0xFF, 0xFF, 0xFF), 0),
+            new(Color.FromArgb(0x14, 0xFF, 0xFF, 0xFF), 0.3),
+            new(Color.FromArgb(0x08, 0xFF, 0xFF, 0xFF), 0.75),
+            new(Color.FromArgb(0x22, 0xFF, 0xFF, 0xFF), 1),
+        }, new Point(0, 0), new Point(0, 1));
+        rim.Freeze();
+        Island.BorderBrush = rim;
+    }
 }

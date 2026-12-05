@@ -26,6 +26,7 @@
   <ItemGroup>
     <EmbeddedResource Include="Bridge\web\*" LogicalName="bridge/%(Filename)%(Extension)" />
     <None Include="models\**\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="Theme\**\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="QRCoder" Version="1.9.0" />

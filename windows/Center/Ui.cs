@@ -18,8 +18,24 @@ namespace DynamicIsland.Center;
 public static class Ui
 {
     public static readonly Color AccentColor = Color.FromRgb(0xFF, 0xB3, 0x7A);
-    public static readonly Brush Bg = B(0x0E, 0x0E, 0x10), Side = B(0x14, 0x14, 0x17), Card = B(0x18, 0x18, 0x1B), CardHi = B(0x20, 0x20, 0x24),
-        Edge = B(0x26, 0x26, 0x2B), Field = B(0x10, 0x10, 0x12), Text = B(0xF2, 0xF2, 0xF4), Dim = B(0x9A, 0x9A, 0xA2), Faint = B(0x62, 0x62, 0x69),
+    // solid colours (no glass available) and their liquid-glass versions; the properties below pick one
+    static readonly Brush SBg = B(0x0E, 0x0E, 0x10), SSide = B(0x14, 0x14, 0x17), SCard = B(0x18, 0x18, 0x1B), SCardHi = B(0x20, 0x20, 0x24),
+        SEdge = B(0x26, 0x26, 0x2B), SField = B(0x10, 0x10, 0x12), SHover = B(0x2A, 0x2A, 0x30), SOff = B(0x3A, 0x3A, 0x40);
+    static readonly Brush GBg = A(0x48, 0x0A, 0x0A, 0x10), GSide = A(0x38, 0x00, 0x00, 0x00), GCard = DynamicIsland.Glass.Pane(0x1E, 0x0E),
+        GCardHi = DynamicIsland.Glass.Pane(0x30, 0x1C), GEdge = DynamicIsland.Glass.Rim(0x5A), GField = A(0x40, 0x00, 0x00, 0x00),
+        GHover = A(0x30, 0xFF, 0xFF, 0xFF), GOff = A(0x38, 0xFF, 0xFF, 0xFF), GLine = A(0x1C, 0xFF, 0xFF, 0xFF);
+    public static Brush Bg => DynamicIsland.Glass.On ? GBg : SBg;
+    public static Brush Side => DynamicIsland.Glass.On ? GSide : SSide;
+    public static Brush Card => DynamicIsland.Glass.On ? GCard : SCard;
+    public static Brush CardHi => DynamicIsland.Glass.On ? GCardHi : SCardHi;
+    /// Card borders: a refracting glass rim when glass is on.
+    public static Brush Edge => DynamicIsland.Glass.On ? GEdge : SEdge;
+    /// Thin dividers between rows.
+    public static Brush Line => DynamicIsland.Glass.On ? GLine : SEdge;
+    public static Brush Field => DynamicIsland.Glass.On ? GField : SField;
+    public static Brush Hover => DynamicIsland.Glass.On ? GHover : SHover;
+    public static Brush SwitchOff => DynamicIsland.Glass.On ? GOff : SOff;
+    public static readonly Brush Text = B(0xF2, 0xF2, 0xF4), Dim = B(0x9A, 0x9A, 0xA2), Faint = B(0x62, 0x62, 0x69),
         Accent = new SolidColorBrush(AccentColor), OnAccent = B(0x1A, 0x10, 0x08), Green = B(0x30, 0xD1, 0x58), Red = B(0xFF, 0x45, 0x3A),
         Yellow = B(0xFF, 0xD6, 0x0A), Blue = B(0x0A, 0x84, 0xFF);
     public static readonly FontFamily Icons = new("Segoe Fluent Icons, Segoe MDL2 Assets");
@@ -27,6 +43,7 @@ public static class Ui
     public static readonly FontFamily Display = new("Segoe UI Variable Display, Segoe UI");
 
     static Brush B(byte r, byte g, byte b) { var x = new SolidColorBrush(Color.FromRgb(r, g, b)); x.Freeze(); return x; }
+    static Brush A(byte a, byte r, byte g, byte b) { var x = new SolidColorBrush(Color.FromArgb(a, r, g, b)); x.Freeze(); return x; }
 
     // ───────── text ─────────
 
@@ -51,7 +68,7 @@ public static class Ui
         var sp = new StackPanel();
         for (int i = 0; i < rows.Length; i++)
         {
-            if (i > 0) sp.Children.Add(new Border { Height = 1, Background = Edge, Margin = new Thickness(16, 0, 16, 0) });
+            if (i > 0) sp.Children.Add(new Border { Height = 1, Background = Line, Margin = new Thickness(16, 0, 16, 0) });
             sp.Children.Add(rows[i]);
         }
         return new Border { Background = Card, CornerRadius = new CornerRadius(16), BorderBrush = Edge, BorderThickness = new Thickness(1), Child = sp };
@@ -121,7 +138,7 @@ public static class Ui
             Background = normal, CornerRadius = new CornerRadius(10), Padding = new Thickness(14, 8, 14, 8), Cursor = Cursors.Hand, Child = sp,
             BorderBrush = primary ? null : Edge, BorderThickness = new Thickness(primary ? 0 : 1), Focusable = true,
         };
-        var hover = primary ? new SolidColorBrush(Color.FromRgb(0xFF, 0xC4, 0x96)) : new SolidColorBrush(Color.FromRgb(0x2A, 0x2A, 0x30));
+        var hover = primary ? new SolidColorBrush(Color.FromRgb(0xFF, 0xC4, 0x96)) : Hover;
         b.MouseEnter += (_, _) => b.Background = hover;
         b.MouseLeave += (_, _) => { b.Background = normal; b.RenderTransform = null; };
         b.MouseLeftButtonDown += (_, e) => { b.RenderTransformOrigin = new Point(0.5, 0.5); b.RenderTransform = new ScaleTransform(0.97, 0.97); e.Handled = true; };
@@ -145,14 +162,14 @@ public static class Ui
     public static Border Toggle(bool on, Action<bool> changed)
     {
         var knob = new Border { Width = 18, Height = 18, CornerRadius = new CornerRadius(9), Background = Brushes.White, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(3), RenderTransform = new TranslateTransform(on ? 18 : 0, 0) };
-        var track = new Border { Width = 42, Height = 24, CornerRadius = new CornerRadius(12), Background = on ? Accent : B(0x3A, 0x3A, 0x40), Child = knob, Cursor = Cursors.Hand };
+        var track = new Border { Width = 42, Height = 24, CornerRadius = new CornerRadius(12), Background = on ? Accent : SwitchOff, Child = knob, Cursor = Cursors.Hand };
         track.Tag = on;
         track.MouseLeftButtonUp += (_, e) =>
         {
             e.Handled = true;
             bool v = !(bool)track.Tag; track.Tag = v;
             ((TranslateTransform)knob.RenderTransform).BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(v ? 18 : 0, TimeSpan.FromMilliseconds(260)) { EasingFunction = new SpringEase { Damping = 9, Frequency = 14 } });
-            track.Background = v ? Accent : B(0x3A, 0x3A, 0x40);
+            track.Background = v ? Accent : SwitchOff;
             try { changed(v); } catch (Exception ex) { App.Log(ex); }
         };
         return track;
