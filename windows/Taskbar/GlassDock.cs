@@ -20,7 +20,7 @@ namespace DynamicIsland.Taskbar;
 /// </summary>
 public sealed class GlassDock : Window
 {
-    const double BarH = 56, Gap = 8, Cell = 46;
+    const double BarH = 56, Gap = 8, Cell = 46, Radius = 18;
 
     readonly IslandWindow _island;
     readonly AppSettings _s;
@@ -82,7 +82,7 @@ public sealed class GlassDock : Window
 
         row.Children.Add(_apps);
 
-        _plate = new Border { Child = row, CornerRadius = new CornerRadius(0) };
+        _plate = new Border { Child = row, CornerRadius = new CornerRadius(Radius), BorderThickness = new Thickness(1), BorderBrush = Glass.Rim(0x70) };
         Content = _plate;
 
         _tick.Tick += (_, _) => { Clock(); Indicators(); };
@@ -90,7 +90,7 @@ public sealed class GlassDock : Window
 
         SourceInitialized += (_, _) => Setup();
         Loaded += (_, _) => { Rebuild(); Place(); _tick.Start(); };
-        SizeChanged += (_, _) => Place();
+        SizeChanged += (_, _) => { Place(); Round(); };
         Closed += (_, _) =>
         {
             _tick.Stop();
@@ -123,7 +123,22 @@ public sealed class GlassDock : Window
             : new SolidColorBrush(Color.FromArgb(0xFF, 0x1C, 0x1C, 0x21));
         HwndSource.FromHwnd(_hwnd)?.AddHook(Hook);
         AddAppBar();
+        Round();
     }
+
+    /// A properly rounded dock: the window itself is cut to a rounded shape (blur included).
+    void Round()
+    {
+        if (_hwnd == IntPtr.Zero || ActualWidth <= 0) return;
+        var dpi = VisualTreeHelper.GetDpi(this);
+        int w = (int)Math.Round(ActualWidth * dpi.DpiScaleX), h = (int)Math.Round(ActualHeight * dpi.DpiScaleY), r = (int)Math.Round(Radius * 2 * dpi.DpiScaleX);
+        var rgn = CreateRoundRectRgn(0, 0, w + 1, h + 1, r, r);
+        if (SetWindowRgn(_hwnd, rgn, true) == 0) DeleteObject(rgn); // on success Windows owns the region
+    }
+
+    [DllImport("gdi32.dll")] static extern IntPtr CreateRoundRectRgn(int l, int t, int r, int b, int w, int h);
+    [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr o);
+    [DllImport("user32.dll")] static extern int SetWindowRgn(IntPtr h, IntPtr rgn, bool redraw);
 
     /// Bottom centre of the main screen, floating a little above the edge.
     void Place()
