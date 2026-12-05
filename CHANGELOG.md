@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.6.0
+- **Liquid Glass for the whole PC.** A new page in Cat Center walks you through a whole new look, with an Undo at every step:
+  - a System Restore point first, as a safety net
+  - three new 4K liquid-glass wallpapers (*Aurora*, *Ocean*, *Ember*), dark mode, transparency, and an accent colour taken from the wallpaper
+  - a frosted glass taskbar, Start menu, notification centre, File Explorer and Settings app, glass right-click menus and title bars, and rounder corners on every window. These come from Windhawk and its community mods; Cat Center installs Windhawk, shows which mods are in, and switches all of them to their Liquid Glass themes in one click
+  - a matching Chrome theme with frosted bars and the wallpaper on the new tab page
+- **Cat Bridge in glass.** Cat Center and the iPhone window get Windows 11's real frosted backdrop; cards, buttons, banners, pop-ups, the island's panels and the characters' speech bubbles turn to glass, and the island gets a sheen of light and a refracting rim. Turn it off in Cat Center → Liquid Glass.
+- **The iPhone app in Liquid Glass.** Built with the iOS 26 SDK, so tabs and bars use Apple's Liquid Glass, and cards and buttons use the same glass that reacts to your touch. Screens sit on softly lit colour. Older iOS gets frosted glass.
+
 ## 2.5.0
 - **Face unlock, next level.**
   - **Just look at the camera.** No more turning your head: two anti-spoofing models (MiniFASNet, Apache 2.0) tell a real face from a photo or a phone screen while you sit still. Want the head turn too? Cat Center → Face unlock → *Also ask me to turn my head*.

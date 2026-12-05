@@ -51,6 +51,7 @@ flowchart LR
 - **FaceHelper.exe** (`FaceHelper/`) does the camera work for the tile in a separate process. If it crashes, the sign-in screen keeps working. It also performs the few admin-only jobs, such as installing the tile and trusting a phone, behind a UAC prompt.
 - **Face recognition** uses OpenCV's **YuNet** detector and **SFace** recogniser (via OpenCvSharp). It compares 128-number face embeddings by cosine similarity.
 - **Liveness** uses two **MiniFASNet** anti-spoofing models (Silent-Face-Anti-Spoofing, Apache 2.0) on 80×80 crops of the face at two scales; the face must score as real on several frames in a row. Recognition runs on a brightened copy of dark frames (gamma + CLAHE); liveness always sees the raw frame. In the dark, FaceHelper shows a white ring around the screen edges and raises laptop screen brightness through WMI, then restores it.
+- **Liquid Glass** (`Services/Glass.cs`, `Services/GlassTheme.cs`, `Theme/`): Cat Center and the iPhone window use Windows 11's own acrylic backdrop (`DWMWA_SYSTEMBACKDROP_TYPE`) with glass brushes on top; the island and pop-ups use smoked glass with a refracting rim. The whole-PC setup writes dark mode, transparency, the accent switch and the wallpaper to the current user's settings (and keeps a backup for Undo). For Windhawk it runs `Theme\Apply-WindhawkGlass.ps1` elevated, which sets each installed mod's theme under `HKLM\SOFTWARE\Windhawk\Engine\Mods\<mod>\Settings`, bumps `SettingsChangeTime` so the mod reloads, adds `dwm.exe` to Windhawk's process list for the corner mod, and saves the original values to `%ProgramData%\CatBridge\windhawk-glass-backup.json` for Undo. It never installs, compiles or deletes mods. The iPhone app uses iOS 26's `glassEffect` when built with Xcode 26, and a frosted material with a glass rim on older iOS.
 - **Desktop characters** (`Cat/`) are small transparent, click-through windows. `Stage/Ledges` finds things to stand on: window tops from the window list, and card edges from a half-resolution look at the app in front every second or so (long, clean horizontal edges with calm space above and below). The look happens in memory only and is never saved. `Stage/Fx` draws powers in short-lived windows, and `Stage/Cast` pairs heroes up to spar.
 - **The installer** is an Inno Setup script (`Installer/`). It installs per user without admin rights, and adds the .NET 8 Desktop Runtime if it's missing.
 
@@ -269,6 +270,12 @@ Everything is changeable in Cat Center. The file is `%AppData%\DynamicIsland\set
 | `heroes` | `[]` | Heroes on the desktop: any of `jet`, `zip`, `warden`, `boulder` |
 | `heroSpar` | `true` | Heroes sometimes spar with each other |
 | `charactersOnWindows` | `true` | Stand on window tops and on cards in the app you're using, not just the taskbar line |
+
+### Liquid Glass
+| Key | Default | Meaning |
+|---|---|---|
+| `glassUi` | `true` | Cat Bridge's own windows in liquid glass (where Windows supports it) |
+| `glassWallpaper` | `"Aurora"` | Wallpaper for the whole-PC look: `Aurora`, `Ocean` or `Ember` |
 | `petColor` | `ginger` | `ginger`, `black`, `white` or `grey` |
 | `breakReminderMinutes` | `50` | Stretch reminder, `0` = off |
 

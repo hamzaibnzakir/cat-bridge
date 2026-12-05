@@ -76,11 +76,28 @@ public partial class App : Application
         Autostart.Repair();
         Updater.Start(win, settings);
         CheckSignInTile(win);
+        GlassIntro(win, settings);
         if (args.Contains("--center") || args.Contains("--updated")) Center.CenterWindow.Open(win, args.Contains("--updated") ? "general" : "home");
         if (args.Contains("--updated")) win.ShowNotice($"Updated to Cat Bridge {Updater.CurrentVersion.ToString(3)}", "Have a look at what's new in Cat Center");
     }
 
     /// After an update, the Cat Face sign-in tile in Program Files is still the old one: offer to refresh it (one admin prompt).
+    /// Once, after the update that brings it: point to the new Liquid Glass setup.
+    static void GlassIntro(IslandWindow win, AppSettings s)
+    {
+        if (s.GlassIntroShown || !GlassTheme.IsWindows11) return;
+        s.GlassIntroShown = true;
+        s.Save();
+        var t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(20) };
+        t.Tick += (_, _) =>
+        {
+            t.Stop();
+            win.ShowNoticeAction("New: Liquid Glass for your whole PC", "Glass taskbar, Start, Explorer, rounder corners and a new wallpaper. Click to set it up.",
+                () => Center.CenterWindow.Open(win, "glass"));
+        };
+        t.Start();
+    }
+
     static void CheckSignInTile(IslandWindow win)
     {
         try

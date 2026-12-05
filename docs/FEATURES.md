@@ -7,6 +7,7 @@ A guide to every feature on the laptop and the iPhone, and how to use it. To ins
 - [Controls](#controls)
 - [The island as your taskbar](#the-island-as-your-taskbar)
 - [Mac-style notifications](#mac-style-notifications)
+- [Liquid Glass for the whole PC](#liquid-glass-for-the-whole-pc)
 - [Desktop characters: the cat and the heroes](#desktop-characters-the-cat-and-the-heroes)
 - [Focus](#focus)
 - [Copy text from the screen and screenshots](#copy-text-from-the-screen-and-screenshots)
@@ -123,6 +124,35 @@ Turn on Cat Center → **Apps and taskbar** → **Hide the Windows taskbar**, an
 - **During focus,** banners wait quietly in Alerts, and you get one summary when focus ends.
 - **On the sign-in screen,** the Cat Face tile shows a short summary such as *3 new notifications (WhatsApp, Mail)*. Choose **Off**, **Counts** or **Details** in Cat Center → Notifications.
 - **Hide Windows' own pop-ups** (optional): *Suppress native notifications* removes each one from Windows' notification centre after the island has shown it.
+
+## Liquid Glass for the whole PC
+
+A whole new look for Windows: frosted, see-through glass with light catching the edges, rounder corners, and a matching wallpaper. Set it up in Cat Center → **Liquid Glass**, step by step. Every step has an **Undo**.
+
+1. **Safety net.** Make a System Restore point, so Windows can always roll back to before Liquid Glass.
+2. **Wallpaper and colours.** Pick a wallpaper (*Aurora*, *Ocean* or *Ember*) and press **Apply**. Windows switches to dark mode (the glass themes are made for it), turns transparency effects on, and takes its accent colour from the wallpaper. No admin rights needed.
+3. **Taskbar, Start, File Explorer and corners.** These use **Windhawk**, a free, open-source tool that restyles Windows. Cat Center installs it for you. Then, in Windhawk, install each mod on the list (*Explore* → search the name → *Install*; Cat Center's **Copy** button puts the name on your clipboard). Cat Center sees each one as you go. Press **Apply Liquid Glass to installed mods** and it picks the glass theme in all of them at once.
+
+   | Mod | What it does | |
+   |---|---|---|
+   | Windows 11 Taskbar Styler | Floating frosted taskbar, glass previews, Alt-Tab, volume and brightness pop-ups | Essential |
+   | Windows 11 Start Menu Styler | Frosted Start menu (Windows 11 24H2 or later) | Essential |
+   | Windows 11 Notification Center Styler | Glass notification centre and quick settings | Essential |
+   | Windows 11 File Explorer Styler | Liquid glass File Explorer with blur | Essential |
+   | Translucent Windows | Frosted title bars, right-click menus and classic apps | Essential |
+   | Custom Window Corner Radius | Rounder corners on every window | Essential |
+   | Windows 11 Settings Styler | See-through Settings app | Extra |
+   | Rounded Selection Rectangle | Soft rounded box when you drag-select | Extra |
+   | Monitor Rounded Edges | Rounds the corners of the screen itself | Extra |
+
+4. **Chrome.** Chrome draws its own window, so no tool can make it see-through, but **Add to Chrome** gives it a matching frosted theme with the wallpaper on the new tab page. Chrome opens its Extensions page and the theme folder: turn on *Developer mode*, click *Load unpacked*, and choose that folder. (Edge works the same way.)
+5. **Cat Bridge.** Cat Center and the iPhone window get a real frosted backdrop, and cards, buttons, banners, pop-ups and speech bubbles turn to glass. Needs Windows 11 22H2 or later with transparency on.
+
+**Good to know**
+- Apps built on Chromium or Electron (Chrome, Edge, Discord, VS Code, WhatsApp) keep their own look. Newer Store apps already use Windows' own frosted background once dark mode and transparency are on.
+- **Energy saver turns all transparency off** in Windows. The glass comes back when it's off.
+- Windhawk mods are made by the community. A big Windows update can break one until its author updates it; Windhawk's tray menu has a *Safe mode*, and Cat Center's **Undo** puts everything back.
+- The glass themes are made for dark mode.
 
 ## Desktop characters: the cat and the heroes
 
@@ -254,6 +284,7 @@ The settings app. Open it with **Ctrl + Alt + C**, by double-clicking the tray i
 | **iPhone** | Tailscale address, port, firewall, pairing QR code, *Stay reachable*, *Let my iPhone see the screen*, *Control my iPhone*, Find my laptop (location, lost mode, alarm test), Bark set-up and encryption, unlock requests |
 | **Focus** | Pomodoro length, silence banners, follow the iPhone's Focus, the Focus shortcut names, stats |
 | **Island** | Widgets and their order, accent colour, lyrics, pop-ups, timings, gestures |
+| **Liquid Glass** | The whole-PC glass setup: restore point, wallpaper and colours, Windhawk and its glass themes, Chrome theme, Cat Bridge in glass |
 | **Characters** | The cat (on or off, coat, stretch reminders), the heroes, walking on windows and web pages, sparring |
 | **Files and clipboard** | Shelf, screenshots, downloads, clipboard history |
 | **Face unlock** | Set up, test, sign-in screen, delete face data |

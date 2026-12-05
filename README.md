@@ -30,6 +30,7 @@ Cat Bridge is two apps that work together.
 - **Notifications:** they drop in like on a Mac.
 - **The taskbar:** it can replace the Windows taskbar entirely.
 - **Sign-in:** it lets you sign in to Windows with your face, even if your PC has no Windows Hello camera.
+- **Liquid Glass for the whole PC:** frosted glass taskbar, Start, File Explorer, menus and title bars, rounder corners, a liquid-glass wallpaper and a matching Chrome theme, set up step by step from Cat Center with Undo.
 - **Desktop characters:** a cat and four original superheroes live on your taskbar line, window tops and web pages, show off their powers and spar.
 - **Cat Center:** a settings app where you control all of it.
 
@@ -175,6 +176,7 @@ cat-bridge/
 Issues and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first. Please report security problems privately, as described in [SECURITY.md](SECURITY.md).
 
 ## 🙏 Credits
+- **Liquid Glass shell themes:** [Windhawk](https://windhawk.net) by Ramen Software and its community mods and themes (Taskbar, Start Menu, Notification Center, File Explorer and Settings stylers, Translucent Windows, Custom Window Corner Radius and others). Cat Bridge only installs Windhawk and picks the themes; the mods are by their authors.
 - **Face anti-spoofing:** [Silent-Face-Anti-Spoofing](https://github.com/minivision-ai/Silent-Face-Anti-Spoofing) MiniFASNet models (Apache 2.0) by Minivision.
 - **Face recognition:** [YuNet](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet) (MIT) and [SFace](https://github.com/opencv/opencv_zoo/tree/main/models/face_recognition_sface) (Apache 2.0) from the OpenCV model zoo, via [OpenCvSharp](https://github.com/shimat/opencvsharp).
 - **Lyrics:** [LRCLIB](https://lrclib.net).

@@ -34,6 +34,8 @@ public sealed class AppSettings
     public bool GlassUi { get; set; } = true;
     /// <summary>Which Liquid Glass wallpaper the whole-PC look uses: Aurora, Ocean or Ember.</summary>
     public string GlassWallpaper { get; set; } = "Aurora";
+    /// <summary>The one-time "New: Liquid Glass" notice has been shown.</summary>
+    public bool GlassIntroShown { get; set; }
     /// <summary>The cat reminds you to stretch after this many minutes of continuous work. 0 = off.</summary>
     public int BreakReminderMinutes { get; set; } = 50;
 
