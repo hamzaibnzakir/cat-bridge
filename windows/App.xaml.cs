@@ -94,7 +94,7 @@ public partial class App : Application
         t.Tick += (_, _) =>
         {
             t.Stop();
-            win.ShowNoticeAction("New: Liquid Glass for your whole PC", "Glass taskbar, Start, Explorer, rounder corners and a new wallpaper. Click to set it up.",
+            win.ShowNoticeAction("New: Liquid Glass for your whole PC", "Glass on every window, a glass taskbar and a new wallpaper, all built in. Click to set it up.",
                 () => Center.CenterWindow.Open(win, "glass"));
         };
         t.Start();

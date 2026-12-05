@@ -174,25 +174,19 @@ Windows only gives tray icons to Explorer. Use the **Tray icons** button on the 
 ## Liquid Glass
 
 **Nothing looks see-through.**
-Check Settings → Personalisation → Colours → **Transparency effects** is on, and that **Energy saver** is off (it turns all transparency off). Step 2 of the Liquid Glass page turns transparency on for you.
+Check Settings → Personalisation → Colours → **Transparency effects** is on, and that **Energy saver** is off (it turns all transparency off). Step 1 of the Liquid Glass page turns transparency on for you.
 
-**"Install Windhawk" fails.**
-winget may be missing or blocked. Get Windhawk from windhawk.net instead (Cat Center opens it for you); the rest works the same.
+**An app's window didn't turn to glass.**
+Apps that draw their own window (Chrome, Edge, Discord, VS Code and other web-based apps) keep their look. Everything with a normal Windows title bar should change within a few seconds of opening.
 
-**A mod shows "Not installed" but I installed it.**
-Make sure you installed the normal (not portable) Windhawk. With the portable version, pick each glass theme yourself in the mod's *Settings* tab: the theme names are in FEATURES.md.
+**The glass dock covers part of a window.**
+Maximised windows stop above the dock. If a window was already maximised before you turned the dock on, restore and maximise it again.
 
-**The corners aren't rounder.**
-The corner mod works inside Windows' window manager, so Windhawk restarts once after **Apply**. If it still doesn't change, sign out and back in.
-
-**The taskbar or Start menu looks broken after a Windows update.**
-Press **Undo** on the Liquid Glass page, or open Windhawk from the tray and choose *Safe mode*. Re-apply once the mod is updated in Windhawk.
+**I miss something from the Windows taskbar.**
+Press **^** on the dock to show the Windows tray icons for a moment, or turn the dock off: the Windows taskbar comes straight back.
 
 **I want everything back the way it was.**
-Press **Undo** in steps 2 and 3, and turn off *Liquid glass for Cat Bridge*. To remove Windhawk too, uninstall it from Settings → Apps. The restore point from step 1 is there as a last resort.
-
-**"Couldn't make a restore point".**
-System Protection is off for drive C: press Start, type *Create a restore point*, select drive C, *Configure*, and turn on *System protection*. Then try again.
+Cat Center → Liquid Glass → **Put everything back**. Closing Cat Bridge also gives every window its own look back and brings the Windows taskbar back.
 
 ## Other features
 

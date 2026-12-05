@@ -127,32 +127,23 @@ Turn on Cat Center → **Apps and taskbar** → **Hide the Windows taskbar**, an
 
 ## Liquid Glass for the whole PC
 
-A whole new look for Windows: frosted, see-through glass with light catching the edges, rounder corners, and a matching wallpaper. Set it up in Cat Center → **Liquid Glass**, step by step. Every step has an **Undo**.
+A whole new look for Windows: frosted, see-through glass with light catching the edges, rounder corners, a glass taskbar and a matching wallpaper. **Cat Bridge does all of it itself: nothing else to install.** Set it up in Cat Center → **Liquid Glass**, or press **Turn it all on**. Every part can be turned off, and that part goes back exactly as it was.
 
-1. **Safety net.** Make a System Restore point, so Windows can always roll back to before Liquid Glass.
-2. **Wallpaper and colours.** Pick a wallpaper (*Aurora*, *Ocean* or *Ember*) and press **Apply**. Windows switches to dark mode (the glass themes are made for it), turns transparency effects on, and takes its accent colour from the wallpaper. No admin rights needed.
-3. **Taskbar, Start, File Explorer and corners.** These use **Windhawk**, a free, open-source tool that restyles Windows. Cat Center installs it for you. Then, in Windhawk, install each mod on the list (*Explore* → search the name → *Install*; Cat Center's **Copy** button puts the name on your clipboard). Cat Center sees each one as you go. Press **Apply Liquid Glass to installed mods** and it picks the glass theme in all of them at once.
-
-   | Mod | What it does | |
-   |---|---|---|
-   | Windows 11 Taskbar Styler | Floating frosted taskbar, glass previews, Alt-Tab, volume and brightness pop-ups | Essential |
-   | Windows 11 Start Menu Styler | Frosted Start menu (Windows 11 24H2 or later) | Essential |
-   | Windows 11 Notification Center Styler | Glass notification centre and quick settings | Essential |
-   | Windows 11 File Explorer Styler | Liquid glass File Explorer with blur | Essential |
-   | Translucent Windows | Frosted title bars, right-click menus and classic apps | Essential |
-   | Custom Window Corner Radius | Rounder corners on every window | Essential |
-   | Windows 11 Settings Styler | See-through Settings app | Extra |
-   | Rounded Selection Rectangle | Soft rounded box when you drag-select | Extra |
-   | Monitor Rounded Edges | Rounds the corners of the screen itself | Extra |
-
-4. **Chrome.** Chrome draws its own window, so no tool can make it see-through, but **Add to Chrome** gives it a matching frosted theme with the wallpaper on the new tab page. Chrome opens its Extensions page and the theme folder: turn on *Developer mode*, click *Load unpacked*, and choose that folder. (Edge works the same way.)
-5. **Cat Bridge.** Cat Center and the iPhone window get a real frosted backdrop, and cards, buttons, banners, pop-ups and speech bubbles turn to glass. Needs Windows 11 22H2 or later with transparency on.
+1. **Wallpaper and colours.** Pick a wallpaper (*Aurora*, *Ocean* or *Ember*) and press **Apply**. Windows switches to dark mode, turns transparency effects on, and takes its accent colour from the wallpaper. **Undo** brings back your previous wallpaper and colours.
+2. **Glass on every window.** Frosted title bars and frames, rounder corners and a light glass edge on File Explorer, Settings, Notepad, Office and most other apps, including new windows as they open. Choose **Acrylic** (see-through and blurred) or **Mica** (calmer, tinted by your wallpaper), and a **Light**, **Accent** or no edge. It uses the same Windows settings apps use for their own windows, so nothing is changed inside other programs. When you turn it off, or Cat Bridge closes, every window gets its own look back.
+3. **Glass taskbar.** A floating, frosted dock at the bottom of the screen in place of the Windows taskbar:
+   - Start, search and Task view on the left
+   - your pinned and open apps in the middle, with a dot under open apps and a bar under the one you're using; hover for a live preview, click to switch or minimise, right-click to pin, open a new window or close
+   - Wi-Fi, sound and battery (opens Quick settings), notifications and the clock on the right; **^** shows the Windows tray icons for a moment
+   - it reserves its space like a taskbar, so maximised windows stop above it, and it steps aside for full-screen apps
+   Turn it off and the Windows taskbar comes straight back.
+4. **Cat Bridge in glass.** Cat Center and the iPhone window get a real frosted backdrop; cards, buttons, banners, pop-ups, the island's panels and the characters' speech bubbles turn to glass.
 
 **Good to know**
-- Apps built on Chromium or Electron (Chrome, Edge, Discord, VS Code, WhatsApp) keep their own look. Newer Store apps already use Windows' own frosted background once dark mode and transparency are on.
+- Glass windows need Windows 11 version 22H2 or later.
+- Chrome, Edge and apps built like them (Discord, VS Code, WhatsApp) draw their own windows, so they keep their look.
+- The inside of the Start menu and the notification centre are drawn by Windows and stay as they are.
 - **Energy saver turns all transparency off** in Windows. The glass comes back when it's off.
-- Windhawk mods are made by the community. A big Windows update can break one until its author updates it; Windhawk's tray menu has a *Safe mode*, and Cat Center's **Undo** puts everything back.
-- The glass themes are made for dark mode.
 
 ## Desktop characters: the cat and the heroes
 
@@ -284,7 +275,7 @@ The settings app. Open it with **Ctrl + Alt + C**, by double-clicking the tray i
 | **iPhone** | Tailscale address, port, firewall, pairing QR code, *Stay reachable*, *Let my iPhone see the screen*, *Control my iPhone*, Find my laptop (location, lost mode, alarm test), Bark set-up and encryption, unlock requests |
 | **Focus** | Pomodoro length, silence banners, follow the iPhone's Focus, the Focus shortcut names, stats |
 | **Island** | Widgets and their order, accent colour, lyrics, pop-ups, timings, gestures |
-| **Liquid Glass** | The whole-PC glass setup: restore point, wallpaper and colours, Windhawk and its glass themes, Chrome theme, Cat Bridge in glass |
+| **Liquid Glass** | Wallpaper and colours, glass on every app window, the glass dock instead of the taskbar, Cat Bridge in glass, and one button to put everything back |
 | **Characters** | The cat (on or off, coat, stretch reminders), the heroes, walking on windows and web pages, sparring |
 | **Files and clipboard** | Shelf, screenshots, downloads, clipboard history |
 | **Face unlock** | Set up, test, sign-in screen, delete face data |

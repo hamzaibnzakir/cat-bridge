@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.7.0
+- **Liquid Glass is now built in: nothing else to install.** The Windhawk and Chrome theme steps are gone; Cat Bridge does it all itself from Cat Center → Liquid Glass:
+  - **Glass on every window:** frosted title bars and frames (Acrylic or Mica), rounder corners and a light, accent or no glass edge on File Explorer, Settings, Notepad, Office and most apps, including new windows as they open. Turning it off, or closing Cat Bridge, gives every window its own look back.
+  - **A glass taskbar:** a floating, frosted dock in place of the Windows taskbar, with Start, search, Task view, your pinned and open apps (live previews, right-click to pin or close), Wi-Fi, sound and battery, notifications and the clock. Maximised windows stop above it and it steps aside for full-screen apps.
+  - **Turn it all on** and **Put everything back** buttons.
+- Window previews are frosted glass too.
+
 ## 2.6.0
 - **Liquid Glass for the whole PC.** A new page in Cat Center walks you through a whole new look, with an Undo at every step:
   - a System Restore point first, as a safety net
