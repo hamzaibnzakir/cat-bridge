@@ -57,6 +57,8 @@ public partial class App : Application
         Stage.Ledges.UseWindows = settings.CharactersOnWindows;
         Stage.Cast.SparEnabled = settings.HeroSpar;
         foreach (var id in settings.Heroes.ToList()) ShowHero(id);
+        if (settings.GlassAppWindows) SetGlassWindows(true, save: false);
+        if (settings.GlassDock) SetGlassDock(true, save: false);
 
         // --snapshot <folder>: screenshots of the main screens for automated visual checks (CI), then quit
         int snap = Array.FindIndex(e.Args, a => a.Equals("--snapshot", StringComparison.OrdinalIgnoreCase));
@@ -181,32 +183,59 @@ public partial class App : Application
 
     async System.Threading.Tasks.Task Snapshot(string dir)
     {
+        static System.Threading.Tasks.Task Wait(int ms) => System.Threading.Tasks.Task.Delay(ms);
+        var notes = new System.Text.StringBuilder();
         try
         {
             Directory.CreateDirectory(dir);
-            await System.Threading.Tasks.Task.Delay(4000);
+            await Wait(4000);
             foreach (var h in Heroes.HeroLook.All) ShowHero(h.Id); // shown, not saved
             if (_pet == null) CreatePet();
-            await System.Threading.Tasks.Task.Delay(5000);
+            await Wait(4000);
             Shot(dir, "desktop-characters");
-            _win?.ShowIslandPage("home");
-            await System.Threading.Tasks.Task.Delay(1500);
-            Shot(dir, "island-open");
-            foreach (var page in new[] { "home", "glass", "cat", "island", "face" })
+
+            foreach (var page in new[] { "home", "glass", "cat" })
             {
                 Center.CenterWindow.Open(_win!, page);
-                await System.Threading.Tasks.Task.Delay(2200);
+                await Wait(2200);
                 Shot(dir, "center-" + page);
             }
             Center.CenterWindow.Current?.Close();
+
+            // other apps' windows, then glass on them, then the dock
+            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", @"C:\Windows") { UseShellExecute = true }); } catch { }
+            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("notepad.exe") { UseShellExecute = true }); } catch { }
+            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("control.exe") { UseShellExecute = true }); } catch { }
+            await Wait(5000);
+            Shot(dir, "apps-before");
+            SetGlassWindows(true, save: false);
+            await Wait(2500);
+            Shot(dir, "apps-glass-acrylic");
+            notes.AppendLine($"glass windows: {GlassWindows.Count}, last error: {GlassWindows.LastError ?? "none"}");
+            if (_settings != null) _settings.GlassMaterial = "Mica";
+            SetGlassWindows(true, save: false);
+            await Wait(2000);
+            Shot(dir, "apps-glass-mica");
+            SetGlassDock(true, save: false);
+            await Wait(3000);
+            Shot(dir, "dock");
+            notes.AppendLine("work area with dock: " + SystemParameters.WorkArea);
+            SetGlassWindows(false, save: false);
+            SetGlassDock(false, save: false);
+            await Wait(2500);
+            Shot(dir, "apps-after-off");
+            notes.AppendLine("work area after: " + SystemParameters.WorkArea);
+
             var first = Stage.Cast.Heroes.FirstOrDefault();
             if (first != null && Stage.Cast.StartMatch(first))
-            {
-                for (int i = 0; i < 6; i++) { await System.Threading.Tasks.Task.Delay(1200); Shot(dir, "spar-" + i); }
-            }
-            File.WriteAllText(Path.Combine(dir, "done.txt"), "ok " + DateTime.Now.ToString("O") + " glass=" + Glass.On + " build=" + Environment.OSVersion.Version);
+                for (int i = 0; i < 4; i++) { await Wait(1200); Shot(dir, "spar-" + i); }
+
+            _win?.ShowIslandPage("home");
+            await Wait(1500);
+            Shot(dir, "island-open");
+            File.WriteAllText(Path.Combine(dir, "done.txt"), "ok " + DateTime.Now.ToString("O") + " glass=" + Glass.On + " build=" + Environment.OSVersion.Version + "\n" + notes);
         }
-        catch (Exception ex) { File.WriteAllText(Path.Combine(dir, "error.txt"), ex.ToString()); }
+        catch (Exception ex) { File.WriteAllText(Path.Combine(dir, "error.txt"), ex + "\n" + notes); }
         finally { Shutdown(); }
     }
 
@@ -252,6 +281,48 @@ public partial class App : Application
         _settings.Save();
     }
 
+    Taskbar.GlassDock? _dock;
+
+    public bool GlassDockVisible => _dock != null;
+
+    /// Cat Bridge's glass dock in place of the Windows taskbar.
+    public void SetGlassDock(bool on, bool save = true)
+    {
+        if (_settings == null || _win == null) return;
+        if (on && _dock == null)
+        {
+            _win.SetTaskbarHidden(true);
+            _dock = new Taskbar.GlassDock(_win, _settings);
+            _dock.Closed += (_, _) => _dock = null;
+            _dock.Show();
+        }
+        else if (!on && _dock != null)
+        {
+            _dock.Close();
+            _win.SetTaskbarHidden(false);
+        }
+        if (save) { _settings.GlassDock = on; _settings.Save(); }
+    }
+
+    /// Glass on every app window (title bars, corners, edges), with the current choices.
+    public void SetGlassWindows(bool on, bool save = true)
+    {
+        if (_settings == null) return;
+        if (on)
+        {
+            var mat = _settings.GlassMaterial == "Mica" ? GlassWindows.Material.Mica : GlassWindows.Material.Acrylic;
+            uint edge = _settings.GlassEdge switch
+            {
+                "none" => 0xFFFFFFFE, // DWMWA_COLOR_NONE
+                "accent" => GlassWindows.ColorRef(_win?.Resources["Accent"] is System.Windows.Media.SolidColorBrush b ? b.Color : System.Windows.Media.Color.FromRgb(0xFF, 0xB3, 0x7A)),
+                _ => 0x00A09890,
+            };
+            GlassWindows.Start(mat, true, edge);
+        }
+        else GlassWindows.Stop();
+        if (save) { _settings.GlassAppWindows = on; _settings.Save(); }
+    }
+
     public void SetCharactersOnWindows(bool on)
     {
         if (_settings == null) return;
@@ -279,6 +350,9 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        // every app window gets its own look back, and the dock gives back its space
+        try { GlassWindows.Stop(); } catch { }
+        try { _dock?.Close(); } catch { }
         Taskbar.TaskbarHider.Restore();
         _tray?.Dispose();
         _mutex?.ReleaseMutex();

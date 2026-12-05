@@ -11,7 +11,7 @@ if (Test-Path $out) { Remove-Item $out -Recurse -Force }
 Run { dotnet publish DynamicIsland.csproj -c Release -r win-x64 --self-contained false -o $out }
 Run { dotnet publish FaceHelper\FaceHelper.csproj -c Release -r win-x64 --self-contained false -o $out }
 Run { dotnet build FaceSignIn\FaceSignIn.csproj -c Release }
-foreach ($f in 'DynamicIsland.exe', 'DynamicIsland.dll', 'FaceHelper.exe', 'Theme\Apply-WindhawkGlass.ps1', 'Theme\Wallpapers\LiquidGlass-Aurora.jpg') {
+foreach ($f in 'DynamicIsland.exe', 'DynamicIsland.dll', 'FaceHelper.exe', 'Theme\Wallpapers\LiquidGlass-Aurora.jpg') {
   if (-not (Test-Path (Join-Path $out $f))) { throw "Build is missing $f" }
 }
 Copy-Item FaceSignIn\bin\Release\net48\DynamicIsland.FaceSignIn.dll $out

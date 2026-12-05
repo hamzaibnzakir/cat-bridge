@@ -637,39 +637,23 @@ public sealed partial class CenterWindow
     void GlassPage()
     {
         bool win11 = GlassTheme.IsWindows11;
+        bool canGlass = GlassWindows.Supported;
 
-        // what's done so far, shown at the top and kept current
         var progress = T("", 12.5, Accent, FontWeights.SemiBold, true, new Thickness(0, 12, 0, 0));
         var hero = new StackPanel();
         hero.Children.Add(T("A whole new look for your PC", 20, Text, FontWeights.SemiBold));
-        hero.Children.Add(T("Frosted glass taskbar, Start menu, notification centre, File Explorer, Settings, menus and title bars, rounder corners everywhere, a liquid-glass wallpaper, a matching Chrome theme, and Cat Bridge itself in glass. Every step has an Undo.", 13, Dim, null, true, new Thickness(0, 6, 0, 0)));
+        hero.Children.Add(T("Frosted glass on every window, a glass taskbar, a liquid-glass wallpaper and Cat Bridge in glass. Cat Bridge does all of it itself: nothing else to install. Turn any part off and that part goes back exactly as it was.", 13, Dim, null, true, new Thickness(0, 6, 0, 0)));
         hero.Children.Add(progress);
         Add(Box(hero, new Thickness(20, 18, 20, 18)));
 
-        if (!win11)
-        {
-            Add(Box(T("Liquid Glass needs Windows 11. On this version of Windows you can still use the wallpaper and the Chrome theme.", 13, Yellow), new Thickness(16, 12, 16, 12)).Also(b => b.Margin = new Thickness(0, 12, 0, 0)));
-        }
-        var saver = T("Energy saver is on, and Windows turns all transparency off while it is. Glass comes back when it's off.", 12.5, Yellow, null, true, new Thickness(4, 10, 0, 0));
+        if (!canGlass)
+            Add(Box(T(win11 ? "Glass windows need Windows 11 version 22H2 or later. The wallpaper and colours work now." : "Glass windows need Windows 11. The wallpaper and colours work now.", 13, Yellow), new Thickness(16, 12, 16, 12)).Also(b => b.Margin = new Thickness(0, 12, 0, 0)));
+        var saver = T("Energy saver is on, and Windows turns all transparency off while it is. The glass comes back when it's off.", 12.5, Yellow, null, true, new Thickness(4, 10, 0, 0));
         saver.Visibility = GlassTheme.EnergySaverOn() ? Visibility.Visible : Visibility.Collapsed;
         Add(saver);
 
-        // ── 1. safety net
-        Add(Caps("1  ·  Safety net"));
-        var rpResult = T("", 12, Dim, null, true, new Thickness(0, 6, 0, 0));
-        var rpRow = Row("Make a restore point first", "If anything ever looks wrong, Windows can roll the PC back to just before Liquid Glass. Windows asks for permission.",
-            Button("Make one", async () =>
-            {
-                rpResult.Text = "Making a restore point… (Windows asks for permission; this takes a minute)";
-                rpResult.Foreground = Dim;
-                var (ok, msg, _) = await GlassTheme.RestorePoint();
-                rpResult.Text = ok ? "Restore point made: \"Before Liquid Glass (Cat Bridge)\"." : msg.Length > 0 ? msg : "Windows didn't make a restore point.";
-                rpResult.Foreground = ok ? Green : Red;
-            }, glyph: ""), "");
-        Add(Section(rpRow, Pad(rpResult, 16, 0, 16, 12)));
-
-        // ── 2. wallpaper, dark mode, transparency, accent
-        Add(Caps("2  ·  Wallpaper and colours"));
+        // ── 1. wallpaper, dark mode, transparency, accent
+        Add(Caps("1  ·  Wallpaper and colours"));
         string chosen = GlassTheme.Wallpapers.Any(w => w.Id == _s.GlassWallpaper) ? _s.GlassWallpaper : "Aurora";
         var thumbs = new WrapPanel { Margin = new Thickness(16, 14, 16, 4) };
         var thumbBorders = new List<(string id, Border b)>();
@@ -700,172 +684,103 @@ public sealed partial class CenterWindow
         }
         MarkChosen();
         var lookResult = T("", 12, Dim, null, true, new Thickness(0, 6, 0, 0));
-        var lookRow = Row("Dark mode, transparency, wallpaper and accent", "Switches Windows to dark mode (the glass themes are made for it), turns transparency effects on, sets the wallpaper you picked, and takes the accent colour from it. No permission needed.",
-            Buttons(
-                Button("Apply", () =>
-                {
-                    try
-                    {
-                        GlassTheme.ApplyLook(chosen);
-                        Glass.Recheck();
-                        lookResult.Text = "Done. Windows is dark and see-through, with the " + chosen + " wallpaper.";
-                        lookResult.Foreground = Green;
-                    }
-                    catch (Exception ex) { App.Log(ex); lookResult.Text = "Couldn't change it: " + ex.Message; lookResult.Foreground = Red; }
-                }, primary: true),
-                Button("Undo", () =>
-                {
-                    try
-                    {
-                        if (!GlassTheme.LookApplied) { lookResult.Text = "Nothing to undo."; lookResult.Foreground = Dim; return; }
-                        GlassTheme.UndoLook();
-                        Glass.Recheck();
-                        lookResult.Text = "Back to your previous wallpaper and colours.";
-                        lookResult.Foreground = Green;
-                    }
-                    catch (Exception ex) { App.Log(ex); lookResult.Text = "Couldn't undo it: " + ex.Message; lookResult.Foreground = Red; }
-                })), "");
+        void ApplyLook()
+        {
+            try
+            {
+                GlassTheme.ApplyLook(chosen);
+                Glass.Recheck();
+                lookResult.Text = "Done. Windows is dark and see-through, with the " + chosen + " wallpaper.";
+                lookResult.Foreground = Green;
+            }
+            catch (Exception ex) { App.Log(ex); lookResult.Text = "Couldn't change it: " + ex.Message; lookResult.Foreground = Red; }
+        }
+        void UndoLook()
+        {
+            try
+            {
+                if (!GlassTheme.LookApplied) { lookResult.Text = "Nothing to undo."; lookResult.Foreground = Dim; return; }
+                GlassTheme.UndoLook();
+                Glass.Recheck();
+                lookResult.Text = "Back to your previous wallpaper and colours.";
+                lookResult.Foreground = Green;
+            }
+            catch (Exception ex) { App.Log(ex); lookResult.Text = "Couldn't undo it: " + ex.Message; lookResult.Foreground = Red; }
+        }
+        var lookRow = Row("Dark mode, transparency, wallpaper and accent", "Switches Windows to dark mode, turns transparency effects on, sets the wallpaper you picked, and takes the accent colour from it.",
+            Buttons(Button("Apply", ApplyLook, primary: true), Button("Undo", UndoLook)), "");
         Add(Section(thumbs, lookRow, Pad(lookResult, 16, 0, 16, 12)));
 
-        // ── 3. the shell, through Windhawk
-        Add(Caps("3  ·  Taskbar, Start, Explorer and corners"));
-        var whStatus = T("", 12, Dim, null, true, new Thickness(0, 2, 0, 0));
-        var whButton = new ContentControl();
-        var whRow = Row("Windhawk", "The free, open-source tool that restyles the taskbar, Start, File Explorer and more. Cat Bridge installs it for you.", whButton, "");
-        void RefreshWindhawk()
-        {
-            bool installed = GlassTheme.WindhawkInstalled;
-            whStatus.Text = installed ? (GlassTheme.WindhawkPortable ? "Installed (portable version: choose the themes in Windhawk yourself)." : "Installed.") : "Not installed yet.";
-            whStatus.Foreground = installed ? Green : Dim;
-            if ((whButton.Tag as string) == (installed ? "open" : "install")) return;
-            whButton.Tag = installed ? "open" : "install";
-            whButton.Content = installed
-                ? Button("Open Windhawk", GlassTheme.OpenWindhawk, glyph: "")
-                : Button("Install Windhawk", async () =>
-                {
-                    whStatus.Text = "Installing… Windows asks for permission once.";
-                    whStatus.Foreground = Dim;
-                    var (ok, msg) = await GlassTheme.InstallWindhawk(line => Dispatcher.InvokeAsync(() => { if (!GlassTheme.WindhawkInstalled) whStatus.Text = line.Length > 120 ? line[..120] + "…" : line; }));
-                    whStatus.Text = msg;
-                    whStatus.Foreground = ok ? Green : Red;
-                    if (!ok) GlassTheme.OpenUrl("https://windhawk.net");
-                    RefreshWindhawk();
-                }, primary: true, glyph: "");
-        }
-        RefreshWindhawk();
-
-        var how = T("Then, for each mod below: in Windhawk, click Explore, search the name (Copy puts it on your clipboard), and click Install. Cat Center sees each one as you go. The Essentials give the full look; the Extras are optional.", 12.5, Dim, null, true);
-
-        var modRows = new List<UIElement>();
-        var pills = new List<(GlassTheme.Mod m, Border pill)>();
-        foreach (var m in GlassTheme.Mods)
-        {
-            bool fits = GlassTheme.WindowsBuild >= m.MinBuild;
-            var pill = Pill("…", Dim);
-            var copy = Button("Copy", () => { try { Clipboard.SetText(m.Name); _island.ShowNotice("Copied", m.Name); } catch { } }, glyph: "");
-            var ctl = new StackPanel { Orientation = Orientation.Horizontal };
-            ctl.Children.Add(pill);
-            copy.Margin = new Thickness(8, 0, 0, 0);
-            ctl.Children.Add(copy);
-            var desc = m.What + (fits ? "" : "  (Not available on this version of Windows.)");
-            modRows.Add(Row(m.Name + (m.Essential ? "" : "  ·  Extra"), desc, fits ? ctl : null));
-            if (fits) pills.Add((m, pill));
-        }
-
-        var modResult = T("", 12, Dim, null, true, new Thickness(0, 6, 0, 0));
-        var modButtons = Buttons(
-            Button("Apply Liquid Glass to installed mods", async () =>
-            {
-                var ready = pills.Where(p => GlassTheme.State(p.m) != GlassTheme.ModState.NotInstalled).Select(p => p.m).ToList();
-                if (ready.Count == 0) { modResult.Text = "Install at least one of the mods above in Windhawk first."; modResult.Foreground = Yellow; return; }
-                modResult.Text = "Applying… Windows asks for permission once.";
-                modResult.Foreground = Dim;
-                var (ok, msg, applied) = await GlassTheme.ApplyMods(ready);
-                modResult.Text = ok ? $"Liquid Glass is on in {applied.Length} mod{(applied.Length == 1 ? "" : "s")}. It shows within a few seconds{(ready.Any(m => m.NeedsDwm) ? "; rounder corners appear after Windhawk restarts" : "")}." : (msg.Length > 0 ? msg : "Nothing changed.");
-                modResult.Foreground = ok ? Green : Red;
-                UpdatePills();
-            }, primary: true, glyph: ""),
-            Button("Undo", async () =>
-            {
-                modResult.Text = "Putting the mods back… Windows asks for permission once.";
-                modResult.Foreground = Dim;
-                var (ok, msg, _) = await GlassTheme.UndoMods();
-                modResult.Text = ok ? "The mods are back to how they were before." : (msg.Length > 0 ? msg : "Nothing changed.");
-                modResult.Foreground = ok ? Green : Red;
-                UpdatePills();
-            }));
-
-        var shellPanel = new StackPanel();
-        shellPanel.Children.Add(whRow);
-        shellPanel.Children.Add(Pad(whStatus, 64, 0, 16, 12));
-        Add(Section(shellPanel, Pad(how, 16, 12, 16, 12)));
-        Add(T("ESSENTIALS AND EXTRAS", 11, Faint, FontWeights.SemiBold, false, new Thickness(4, 14, 0, 6)));
-        Add(Section(modRows.ToArray()));
-        Add(Pad(new StackPanel { Children = { modButtons, modResult } }, 0, 12, 0, 0));
-
-        void UpdatePills()
-        {
-            foreach (var (m, pill) in pills)
-            {
-                var st = GlassTheme.State(m);
-                var (text, fg) = st switch
-                {
-                    GlassTheme.ModState.Glass => ("Glass on", Green),
-                    GlassTheme.ModState.Installed => ("Installed", Accent),
-                    _ => ("Not installed", Dim),
-                };
-                if (pill.Child is TextBlock tb && tb.Text != text) { tb.Text = text; tb.Foreground = fg; }
-            }
-        }
-
-        // ── 4. Chrome
-        Add(Caps("4  ·  Chrome"));
-        var chromeResult = T("", 12, Dim, null, true, new Thickness(0, 6, 0, 0));
+        // ── 2. glass on every app window
+        Add(Caps("2  ·  Glass on every window"));
+        var winCount = T("", 12, Dim, null, true, new Thickness(0, 6, 0, 0));
         Add(Section(
-            Row("Matching Chrome theme", "Chrome draws its own window, so it can't be see-through, but this theme gives it frosted bars and the wallpaper on the new tab page.",
-                Button("Add to Chrome", () =>
-                {
-                    try
-                    {
-                        var folder = GlassTheme.PrepareChromeTheme(chosen);
-                        GlassTheme.OpenChromeExtensions(folder);
-                        chromeResult.Text = GlassTheme.ChromePath() == null
-                            ? "Chrome isn't installed here. The theme folder is open: in Chrome or Edge, open the Extensions page, turn on Developer mode, click Load unpacked and choose that folder."
-                            : "Chrome's Extensions page and the theme folder are open. In Chrome: turn on Developer mode (top right), click Load unpacked, and choose the folder that just opened.";
-                        chromeResult.Foreground = Text;
-                    }
-                    catch (Exception ex) { App.Log(ex); chromeResult.Text = "Couldn't prepare the theme: " + ex.Message; chromeResult.Foreground = Red; }
-                }, glyph: ""), ""),
-            Pad(chromeResult, 16, 0, 16, 12)));
+            Row("Glass on every app window", "Frosted title bars and frames, rounder corners and a light glass edge on File Explorer, Settings, Notepad, Office and most other apps, including new ones as they open. Chrome, Edge and apps like them draw their own window, so they keep their look.",
+                canGlass ? Toggle(_s.GlassAppWindows, v => TheApp.SetGlassWindows(v)) : null, ""),
+            Row("Glass", "Acrylic is see-through and blurred. Mica is calmer: tinted by your wallpaper.",
+                Segmented(new[] { ("Acrylic", "Acrylic"), ("Mica", "Mica") }, _s.GlassMaterial, v => { _s.GlassMaterial = v; Save(); if (_s.GlassAppWindows) TheApp.SetGlassWindows(true); }), ""),
+            Row("Window edge", "The thin line of light around each window.",
+                Segmented(new[] { ("light", "Light"), ("accent", "Accent"), ("none", "None") }, _s.GlassEdge, v => { _s.GlassEdge = v; Save(); if (_s.GlassAppWindows) TheApp.SetGlassWindows(true); }), ""),
+            Pad(winCount, 16, 0, 16, 12)));
 
-        // ── 5. Cat Bridge
-        Add(Caps("5  ·  Cat Bridge"));
+        // ── 3. the glass taskbar
+        Add(Caps("3  ·  Glass taskbar"));
+        Add(Section(
+            Row("Cat Bridge dock instead of the Windows taskbar", "A floating, frosted dock at the bottom: Start, search, your pinned and open apps with live previews, Wi-Fi, sound and battery, notifications and the clock. Maximised windows stop above it. Turn it off and the Windows taskbar comes straight back.",
+                Toggle(TheApp.GlassDockVisible, v => TheApp.SetGlassDock(v)), ""),
+            Row("Live previews", "Hover an app to see its window.", Toggle(_s.DockPreviews, v => { _s.DockPreviews = v; Save(); }), ""),
+            Pad(T("Right-click an app in the dock to pin it, open a new window or close it. The ^ button shows the Windows tray icons for a moment.", 12.5, Dim), 16, 4, 16, 12)));
+
+        // ── 4. Cat Bridge
+        Add(Caps("4  ·  Cat Bridge"));
         string glassNote = Glass.Supported ? "Frosted Cat Center and iPhone window, glass cards, buttons and pop-ups."
             : GlassTheme.WindowsBuild < 22621 ? "Needs Windows 11 version 22H2 or later. Until then Cat Bridge stays solid."
-            : "Turn on transparency effects (step 2 does it) to see it.";
+            : "Turn on transparency effects (step 1 does it) to see it.";
         Add(Section(Row("Liquid glass for Cat Bridge", glassNote, Toggle(_s.GlassUi, v =>
         {
             _s.GlassUi = v; Glass.Wanted = v; Save();
-            // reopen so every part picks up the new look
             var island = _island;
             Dispatcher.BeginInvoke(() => { Close(); Open(island, "glass"); });
         }), "")));
 
-        // keep statuses current while the page is open
+        // ── everything at once
+        Add(Caps("All at once"));
+        var allResult = T("", 12, Dim, null, true, new Thickness(0, 6, 0, 0));
+        Add(Section(
+            Row("Turn it all on", "Wallpaper and colours, glass on every window, and the glass dock.", Button("Turn it all on", () =>
+            {
+                ApplyLook();
+                if (canGlass) TheApp.SetGlassWindows(true);
+                TheApp.SetGlassDock(true);
+                allResult.Text = "Liquid Glass is on.";
+                allResult.Foreground = Green;
+                Go("glass", true);
+            }, primary: true, glyph: ""), ""),
+            Row("Put everything back", "Your previous wallpaper and colours, every window's own look, and the Windows taskbar.", Button("Put everything back", () =>
+            {
+                TheApp.SetGlassDock(false);
+                TheApp.SetGlassWindows(false);
+                if (GlassTheme.LookApplied) UndoLook();
+                allResult.Text = "Everything is back the way it was.";
+                allResult.Foreground = Green;
+                Go("glass", true);
+            }, glyph: ""), ""),
+            Pad(allResult, 16, 0, 16, 12)));
+
         void Summary()
         {
-            var ess = GlassTheme.Mods.Where(m => m.Essential && GlassTheme.WindowsBuild >= m.MinBuild).ToList();
-            int glass = ess.Count(m => GlassTheme.State(m) == GlassTheme.ModState.Glass);
             var parts = new List<string>
             {
-                GlassTheme.LookApplied ? "Wallpaper and colours: done" : "Wallpaper and colours: not yet",
-                GlassTheme.WindhawkInstalled ? $"Shell: {glass} of {ess.Count} essentials in glass" : "Shell: Windhawk not installed yet",
+                GlassTheme.LookApplied ? "Wallpaper and colours: on" : "Wallpaper and colours: off",
+                GlassWindows.On ? $"Glass windows: on ({GlassWindows.Count})" : "Glass windows: off",
+                TheApp.GlassDockVisible ? "Glass dock: on" : "Glass dock: off",
                 Glass.On ? "Cat Bridge: glass" : "Cat Bridge: solid",
             };
             progress.Text = string.Join("   ·   ", parts);
+            winCount.Text = GlassWindows.On ? $"On {GlassWindows.Count} window{(GlassWindows.Count == 1 ? "" : "s")} right now." : "";
             saver.Visibility = GlassTheme.EnergySaverOn() ? Visibility.Visible : Visibility.Collapsed;
         }
-        Live(() => { RefreshWindhawk(); UpdatePills(); Summary(); });
+        Live(Summary);
     }
 
     // ═════════════════════════ CAT ═════════════════════════

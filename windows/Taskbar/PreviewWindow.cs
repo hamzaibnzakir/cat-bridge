@@ -35,6 +35,7 @@ public sealed class PreviewWindow : Window
             Native.SetWindowLongPtr(_hwnd, W.GWL_EXSTYLE, new IntPtr(ex | W.WS_EX_NOACTIVATE | W.WS_EX_TOOLWINDOW));
             int round = 2; W.DwmSetWindowAttribute(_hwnd, 33, ref round, 4);   // rounded corners (Windows 11)
             int dark = 1; W.DwmSetWindowAttribute(_hwnd, 20, ref dark, 4);
+            if (Glass.ApplyBackdrop(this)) Background = new SolidColorBrush(Color.FromArgb(0x30, 0x10, 0x10, 0x14));
         };
         IsHitTestVisible = false;
     }
@@ -45,6 +46,18 @@ public sealed class PreviewWindow : Window
         _title.Text = w.Title;
         Left = Math.Max(SystemParameters.VirtualScreenLeft + 4, anchor.X - W_ / 2);
         Top = anchor.Y + 8;
+        if (!IsVisible) Show();
+        if (_src != w.Hwnd) { Unregister(); _src = w.Hwnd; }
+        if (_thumb == IntPtr.Zero && DwmRegisterThumbnail(_hwnd, w.Hwnd, out _thumb) != 0) { _thumb = IntPtr.Zero; return; }
+        Fit();
+    }
+
+    /// Shows the preview centred above `anchor` (screen DIPs), for the dock at the bottom of the screen.
+    public void ShowAbove(AppWindow w, Point anchor)
+    {
+        _title.Text = w.Title;
+        Left = Math.Max(SystemParameters.VirtualScreenLeft + 4, anchor.X - W_ / 2);
+        Top = anchor.Y - Height - 10;
         if (!IsVisible) Show();
         if (_src != w.Hwnd) { Unregister(); _src = w.Hwnd; }
         if (_thumb == IntPtr.Zero && DwmRegisterThumbnail(_hwnd, w.Hwnd, out _thumb) != 0) { _thumb = IntPtr.Zero; return; }

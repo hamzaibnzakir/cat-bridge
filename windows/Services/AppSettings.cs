@@ -34,6 +34,14 @@ public sealed class AppSettings
     public bool GlassUi { get; set; } = true;
     /// <summary>Which Liquid Glass wallpaper the whole-PC look uses: Aurora, Ocean or Ember.</summary>
     public string GlassWallpaper { get; set; } = "Aurora";
+    /// <summary>Cat Bridge's frosted glass dock replaces the Windows taskbar.</summary>
+    public bool GlassDock { get; set; }
+    /// <summary>Glass title bars, rounded corners and a glass edge on every app window.</summary>
+    public bool GlassAppWindows { get; set; }
+    /// <summary>The glass on app windows: Acrylic (see-through, blurred) or Mica (tinted by the wallpaper).</summary>
+    public string GlassMaterial { get; set; } = "Acrylic";
+    /// <summary>The edge of every window: light, accent or none.</summary>
+    public string GlassEdge { get; set; } = "light";
     /// <summary>The one-time "New: Liquid Glass" notice has been shown.</summary>
     public bool GlassIntroShown { get; set; }
     /// <summary>The cat reminds you to stretch after this many minutes of continuous work. 0 = off.</summary>
