@@ -20,7 +20,7 @@ namespace DynamicIsland.Taskbar;
 /// </summary>
 public sealed class GlassDock : Window
 {
-    const double BarH = 56, Gap = 8, Cell = 46, Radius = 18;
+    const double BarH = 56, Gap = 8, Cell = 46, Radius = 18, Shadow = 14;
 
     readonly IslandWindow _island;
     readonly AppSettings _s;
@@ -28,12 +28,16 @@ public sealed class GlassDock : Window
     readonly TextBlock _time = new() { FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Right };
     readonly TextBlock _date = new() { FontSize = 11, Foreground = new SolidColorBrush(Color.FromArgb(0xB0, 0xFF, 0xFF, 0xFF)), HorizontalAlignment = HorizontalAlignment.Right };
     readonly Border _plate;
+    readonly Grid _glassLayer = new() { IsHitTestVisible = false };
+    readonly Canvas _frost = new() { IsHitTestVisible = false, ClipToBounds = true };
+    readonly Image _wall = new() { Stretch = Stretch.Fill, IsHitTestVisible = false };
+    string _wallPath = "";
     readonly DispatcherTimer _tick = new() { Interval = TimeSpan.FromSeconds(1) };
     readonly Dictionary<string, (Grid cell, Border dot)> _cells = new();
     PreviewWindow? _preview;
     IntPtr _hwnd;
     uint _abMsg;
-    bool _appbar, _glass;
+    bool _appbar;
     string _layoutKey = "";
 
     static readonly FontFamily Icons = new("Segoe Fluent Icons, Segoe MDL2 Assets");
@@ -47,7 +51,10 @@ public sealed class GlassDock : Window
         ShowInTaskbar = false;
         ShowActivated = false;
         Topmost = true;
-        Height = BarH;
+        // a see-through window drawn by us: its glass is the wallpaper behind it, frosted, so it looks the same
+        // whatever Windows' own transparency settings are (and stays frosted when the dock isn't active)
+        AllowsTransparency = true;
+        Height = BarH + Shadow * 2;
         SizeToContent = SizeToContent.Width;
         Background = Brushes.Transparent;
         UseLayoutRounding = true;
@@ -82,15 +89,31 @@ public sealed class GlassDock : Window
 
         row.Children.Add(_apps);
 
-        _plate = new Border { Child = row, CornerRadius = new CornerRadius(Radius), BorderThickness = new Thickness(1), BorderBrush = Glass.Rim(0x70) };
+        // layers, bottom to top: frosted wallpaper, a dark tint, light pooling at the top, the rim, the content
+        _frost.Effect = new System.Windows.Media.Effects.BlurEffect { Radius = 38, KernelType = System.Windows.Media.Effects.KernelType.Gaussian, RenderingBias = System.Windows.Media.Effects.RenderingBias.Quality };
+        _frost.Children.Add(_wall);
+        _glassLayer.Children.Add(_frost);
+        _glassLayer.Children.Add(new Border { Background = new SolidColorBrush(Color.FromArgb(0x70, 0x10, 0x10, 0x16)) });
+        _glassLayer.Children.Add(new Border { Background = Glass.Pane(0x22, 0x04) });
+        var inner = new Grid();
+        inner.Children.Add(_glassLayer);
+        inner.Children.Add(row);
+        _plate = new Border
+        {
+            Child = inner, CornerRadius = new CornerRadius(Radius), BorderThickness = new Thickness(1), BorderBrush = Glass.Rim(0x80),
+            Margin = new Thickness(Shadow), Height = BarH,
+            Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 18, ShadowDepth = 4, Direction = 270, Opacity = 0.45, Color = Colors.Black },
+        };
+        inner.SizeChanged += (_, _) => inner.Clip = new RectangleGeometry(new Rect(0, 0, inner.ActualWidth, inner.ActualHeight), Radius - 1, Radius - 1);
         Content = _plate;
 
-        _tick.Tick += (_, _) => { Clock(); Indicators(); };
+        int ticks = 0;
+        _tick.Tick += (_, _) => { Clock(); Indicators(); if (++ticks % 5 == 0) Frost(); };
         Clock();
 
         SourceInitialized += (_, _) => Setup();
         Loaded += (_, _) => { Rebuild(); Place(); _tick.Start(); };
-        SizeChanged += (_, _) => { Place(); Round(); };
+        SizeChanged += (_, _) => { Place(); Frost(); };
         Closed += (_, _) =>
         {
             _tick.Stop();
@@ -113,41 +136,63 @@ public sealed class GlassDock : Window
         _hwnd = new WindowInteropHelper(this).Handle;
         var ex = (long)W.GetWindowLongPtr(_hwnd, W.GWL_EXSTYLE);
         Native.SetWindowLongPtr(_hwnd, W.GWL_EXSTYLE, new IntPtr(ex | W.WS_EX_TOOLWINDOW | W.WS_EX_NOACTIVATE));
-        int round = 2; W.DwmSetWindowAttribute(_hwnd, 33, ref round, 4);              // rounded corners
-        int edge = 0x00A09890; W.DwmSetWindowAttribute(_hwnd, 34, ref edge, 4);        // light glass edge
-        // the dock is never the active window, and Windows draws its usual backdrops flat on inactive windows,
-        // so it uses the blur that stays on
-        _glass = Glass.ApplyBackdrop(this, Glass.Backdrop.None) && Glass.AlwaysBlur(this, 0x40181820);
-        _plate.Background = _glass
-            ? Glass.Pane(0x16, 0x06)
-            : new SolidColorBrush(Color.FromArgb(0xFF, 0x1C, 0x1C, 0x21));
         HwndSource.FromHwnd(_hwnd)?.AddHook(Hook);
         AddAppBar();
-        Round();
     }
 
-    /// A properly rounded dock: the window itself is cut to a rounded shape (blur included).
-    void Round()
+    /// The frosted part of the glass: the desktop wallpaper exactly as it sits behind the dock, blurred.
+    void Frost()
     {
-        if (_hwnd == IntPtr.Zero || ActualWidth <= 0) return;
-        var dpi = VisualTreeHelper.GetDpi(this);
-        int w = (int)Math.Round(ActualWidth * dpi.DpiScaleX), h = (int)Math.Round(ActualHeight * dpi.DpiScaleY), r = (int)Math.Round(Radius * 2 * dpi.DpiScaleX);
-        var rgn = CreateRoundRectRgn(0, 0, w + 1, h + 1, r, r);
-        if (SetWindowRgn(_hwnd, rgn, true) == 0) DeleteObject(rgn); // on success Windows owns the region
+        try
+        {
+            var path = CurrentWallpaper();
+            if (path != _wallPath)
+            {
+                _wallPath = path;
+                _wall.Source = null;
+                if (path.Length > 0 && System.IO.File.Exists(path))
+                {
+                    var img = new System.Windows.Media.Imaging.BitmapImage();
+                    img.BeginInit();
+                    img.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+                    img.UriSource = new Uri(path);
+                    img.DecodePixelWidth = 1920;
+                    img.EndInit();
+                    img.Freeze();
+                    _wall.Source = img;
+                }
+            }
+            if (_wall.Source is not System.Windows.Media.Imaging.BitmapSource bmp) { _frost.Visibility = Visibility.Collapsed; return; }
+            _frost.Visibility = Visibility.Visible;
+            // "Fill": scaled to cover the screen, centred
+            double sw = SystemParameters.PrimaryScreenWidth, sh = SystemParameters.PrimaryScreenHeight;
+            double scale = Math.Max(sw / bmp.Width, sh / bmp.Height);
+            double dw = bmp.Width * scale, dh = bmp.Height * scale;
+            double ox = (sw - dw) / 2, oy = (sh - dh) / 2;
+            _wall.Width = dw; _wall.Height = dh;
+            Canvas.SetLeft(_wall, ox - (Left + Shadow + 1));
+            Canvas.SetTop(_wall, oy - (Top + Shadow + 1));
+        }
+        catch (Exception ex) { App.Log(ex); _frost.Visibility = Visibility.Collapsed; }
     }
 
-    [DllImport("gdi32.dll")] static extern IntPtr CreateRoundRectRgn(int l, int t, int r, int b, int w, int h);
-    [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr o);
-    [DllImport("user32.dll")] static extern int SetWindowRgn(IntPtr h, IntPtr rgn, bool redraw);
+    static string CurrentWallpaper()
+    {
+        var sb = new System.Text.StringBuilder(1024);
+        return SystemParametersInfo(0x0073, (uint)sb.Capacity, sb, 0) ? sb.ToString() : "";
+    }
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool SystemParametersInfo(uint action, uint param, System.Text.StringBuilder vParam, uint winIni);
 
     /// Bottom centre of the main screen, floating a little above the edge.
     void Place()
     {
         double sw = SystemParameters.PrimaryScreenWidth, sh = SystemParameters.PrimaryScreenHeight;
-        double w = Math.Min(ActualWidth > 0 ? ActualWidth : 600, sw - 24);
-        if (ActualWidth > sw - 24) Width = sw - 24;
+        double w = Math.Min(ActualWidth > 0 ? ActualWidth : 600, sw - 24 + Shadow * 2);
+        if (ActualWidth > sw - 24 + Shadow * 2) Width = sw - 24 + Shadow * 2;
         Left = Math.Round((sw - w) / 2);
-        Top = Math.Round(sh - BarH - Gap);
+        Top = Math.Round(sh - BarH - Gap - Shadow);
+        Frost();
     }
 
     // ───────── reserve space like a taskbar (AppBar) ─────────
