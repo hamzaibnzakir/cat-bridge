@@ -78,7 +78,7 @@ struct FindView: View {
                         .font(.system(size: 14, design: .rounded)).foregroundStyle(Theme.dim)
                     TextField("Message, e.g. Please call 0803 000 0000", text: $lostMessage, axis: .vertical)
                         .lineLimit(1...3)
-                        .padding(12).background(Theme.bg, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .padding(12).background(Color.black.opacity(0.3), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     HStack {
                         SecondaryButton(title: "Turn on", icon: "lock.fill") {
                             UserDefaults.standard.set(lostMessage, forKey: "lost.message")
@@ -91,7 +91,7 @@ struct FindView: View {
             }
             .padding(16)
         }
-        .background(Theme.bg)
+        .background(GlassBackground())
         .navigationTitle("Find my laptop")
         .navigationBarTitleDisplayMode(.inline)
         .task { await locate() }

@@ -23,7 +23,7 @@ struct AlertsView: View {
                 .padding(.bottom, 30)
             }
             .refreshable { await model.refresh() }
-            .background(Theme.bg)
+            .background(GlassBackground())
             .navigationTitle("Alerts")
         }
     }
@@ -102,7 +102,7 @@ struct AlertRow: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .glassCard(18)
         .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Theme.edge, lineWidth: 1))
     }
 }

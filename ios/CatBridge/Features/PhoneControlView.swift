@@ -71,7 +71,7 @@ struct PhoneControlView: View {
             }
             .padding(16)
         }
-        .background(Theme.bg)
+        .background(GlassBackground())
         .navigationTitle("Control from laptop")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {

@@ -7,7 +7,7 @@ struct RootView: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            Theme.bg.ignoresSafeArea()
+            GlassBackground()
             if model.isPaired {
                 TabView {
                     HomeView().tabItem { Label("Laptop", systemImage: "laptopcomputer") }
@@ -151,7 +151,7 @@ struct ManualPairSheet: View {
                 }
             }
             .scrollContentBackground(.hidden)
-            .background(Theme.bg)
+            .background(GlassBackground())
             .navigationTitle("Pair with laptop")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }

@@ -34,10 +34,12 @@ try {
         try { Enable-ComputerRestore -Drive "$($env:SystemDrive)\" } catch { }
         # Windows makes at most one restore point a day unless this is 0; lift it just for this call
         $sr = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore'
+        if (-not (Test-Path -LiteralPath $sr)) { New-Item -Path $sr -Force | Out-Null }
         $old = (Get-ItemProperty -Path $sr -Name SystemRestorePointCreationFrequency -ErrorAction SilentlyContinue).SystemRestorePointCreationFrequency
         try {
             New-ItemProperty -Path $sr -Name SystemRestorePointCreationFrequency -Value 0 -PropertyType DWord -Force | Out-Null
-            Checkpoint-Computer -Description 'Before Liquid Glass (Cat Bridge)' -RestorePointType 'MODIFY_SETTINGS'
+            try { Checkpoint-Computer -Description 'Before Liquid Glass (Cat Bridge)' -RestorePointType 'MODIFY_SETTINGS' }
+            catch { throw "Windows couldn't make a restore point. System Protection may be off: Start, type 'Create a restore point', and turn it on for drive C. ($($_.Exception.Message))" }
             $result.ok = $true
             $result.message = 'Restore point created.'
         }

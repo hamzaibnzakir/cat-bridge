@@ -43,7 +43,7 @@ struct RemoteView: View {
             }
             .padding(.horizontal, 14)
             .padding(.bottom, 10)
-            .background(Theme.bg)
+            .background(GlassBackground())
             .animation(.spring(response: 0.35, dampingFraction: 0.85), value: showScreen)
             .navigationTitle("Remote")
             .navigationBarTitleDisplayMode(.inline)
@@ -180,7 +180,7 @@ struct RemoteView: View {
         } label: {
             Text(title).font(.system(size: 15, weight: .semibold, design: .rounded)).foregroundStyle(.white)
                 .frame(maxWidth: .infinity).frame(height: 50)
-                .background(Theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .glassCard(16)
                 .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Theme.edge, lineWidth: 1))
         }
         .buttonStyle(PressStyle())

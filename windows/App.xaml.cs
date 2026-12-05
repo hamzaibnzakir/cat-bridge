@@ -197,9 +197,20 @@ public partial class App : Application
     {
         var b = System.Windows.Forms.Screen.PrimaryScreen!.Bounds;
         using var bmp = new System.Drawing.Bitmap(b.Width, b.Height);
-        using (var g = System.Drawing.Graphics.FromImage(bmp)) g.CopyFromScreen(b.X, b.Y, 0, 0, b.Size, System.Drawing.CopyPixelOperation.SourceCopy | System.Drawing.CopyPixelOperation.CaptureBlt);
+        using (var g = System.Drawing.Graphics.FromImage(bmp))
+        {
+            // CAPTUREBLT so see-through windows (the characters, the island) are in the picture too
+            var dst = g.GetHdc();
+            var src = GetDC(IntPtr.Zero);
+            try { BitBlt(dst, 0, 0, b.Width, b.Height, src, b.X, b.Y, 0x00CC0020 | 0x40000000); }
+            finally { ReleaseDC(IntPtr.Zero, src); g.ReleaseHdc(dst); }
+        }
         bmp.Save(Path.Combine(dir, name + ".png"), System.Drawing.Imaging.ImageFormat.Png);
     }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr h);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern int ReleaseDC(IntPtr h, IntPtr dc);
+    [System.Runtime.InteropServices.DllImport("gdi32.dll")] static extern bool BitBlt(IntPtr dst, int x, int y, int w, int h, IntPtr src, int sx, int sy, int rop);
 
     public bool HeroVisible(string id) => _heroes.ContainsKey(id);
 

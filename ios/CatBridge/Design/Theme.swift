@@ -1,11 +1,12 @@
 import SwiftUI
 
-/// Cat Bridge look: warm peach accent on deep graphite, soft rounded cards (matches the laptop's island).
+/// Cat Bridge look: liquid glass over deep, softly lit colour, with a warm peach accent (matches the laptop).
 enum Theme {
     static let bg = Color(red: 0.055, green: 0.055, blue: 0.063)
-    static let card = Color(red: 0.094, green: 0.094, blue: 0.106)
-    static let cardHi = Color(red: 0.13, green: 0.13, blue: 0.145)
-    static let edge = Color.white.opacity(0.07)
+    /// Glass panes: light, see-through white over the coloured background.
+    static let card = Color.white.opacity(0.075)
+    static let cardHi = Color.white.opacity(0.13)
+    static let edge = Color.white.opacity(0.12)
     static let accent = Color(red: 1.0, green: 0.70, blue: 0.48)
     static let onAccent = Color(red: 0.1, green: 0.06, blue: 0.03)
     static let dim = Color.white.opacity(0.58)
@@ -17,6 +18,73 @@ enum Theme {
     static let purple = Color(red: 0.75, green: 0.35, blue: 0.95)
 }
 
+/// The backdrop every screen sits on: deep graphite lit by soft blooms of colour, so the glass has
+/// something to bend and catch.
+struct GlassBackground: View {
+    var body: some View {
+        ZStack {
+            Theme.bg
+            Circle().fill(Theme.accent.opacity(0.32)).frame(width: 440, height: 440).blur(radius: 120).offset(x: -150, y: -320)
+            Circle().fill(Theme.purple.opacity(0.30)).frame(width: 400, height: 400).blur(radius: 130).offset(x: 170, y: 30)
+            Circle().fill(Theme.blue.opacity(0.26)).frame(width: 380, height: 380).blur(radius: 120).offset(x: -130, y: 400)
+        }
+        .drawingGroup()
+        .ignoresSafeArea()
+    }
+}
+
+/// The bright rim glass shows where light catches its edge.
+let glassRim = LinearGradient(colors: [.white.opacity(0.38), .white.opacity(0.06), .white.opacity(0.03), .white.opacity(0.16)],
+                              startPoint: .topLeading, endPoint: .bottomTrailing)
+
+extension View {
+    /// Liquid glass: Apple's own material on iOS 26 (it refracts, reacts to touch and adapts its tint); a frosted
+    /// pane with a refracting rim on earlier versions.
+    @ViewBuilder
+    func glassCard(_ radius: CGFloat, tint: Color? = nil, interactive: Bool = false) -> some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            switch (tint, interactive) {
+            case let (t?, true): self.glassEffect(.regular.tint(t).interactive(), in: shape)
+            case let (t?, false): self.glassEffect(.regular.tint(t), in: shape)
+            case (nil, true): self.glassEffect(.regular.interactive(), in: shape)
+            case (nil, false): self.glassEffect(.regular, in: shape)
+            }
+        } else {
+            legacyGlass(shape, tint: tint)
+        }
+        #else
+        legacyGlass(shape, tint: tint)
+        #endif
+    }
+
+    /// Same as glassCard, for capsules (toasts, pills).
+    @ViewBuilder
+    func glassCapsule() -> some View {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            self.glassEffect(.regular, in: Capsule())
+        } else {
+            self.background(.ultraThinMaterial, in: Capsule()).overlay(Capsule().stroke(glassRim, lineWidth: 1))
+        }
+        #else
+        self.background(.ultraThinMaterial, in: Capsule()).overlay(Capsule().stroke(glassRim, lineWidth: 1))
+        #endif
+    }
+
+    @ViewBuilder
+    private func legacyGlass(_ shape: RoundedRectangle, tint: Color?) -> some View {
+        if let tint {
+            self.background(tint, in: shape).overlay(shape.stroke(glassRim, lineWidth: 1))
+        } else {
+            self.background(.ultraThinMaterial, in: shape)
+                .overlay(shape.fill(LinearGradient(colors: [.white.opacity(0.06), .clear], startPoint: .top, endPoint: .center)).allowsHitTesting(false))
+                .overlay(shape.stroke(glassRim, lineWidth: 1))
+        }
+    }
+}
+
 struct CardBox<Content: View>: View {
     var padding: CGFloat = 16
     @ViewBuilder var content: Content
@@ -25,8 +93,7 @@ struct CardBox<Content: View>: View {
         VStack(alignment: .leading, spacing: 12) { content }
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Theme.edge, lineWidth: 1))
+            .glassCard(22)
     }
 }
 
@@ -64,8 +131,7 @@ struct ActionTile: View {
             }
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(Theme.edge, lineWidth: 1))
+            .glassCard(20, interactive: true)
         }
         .buttonStyle(PressStyle())
     }
@@ -95,7 +161,7 @@ struct PrimaryButton: View {
             .foregroundStyle(Theme.onAccent)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 14)
-            .background(Theme.accent, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .glassCard(16, tint: Theme.accent, interactive: true)
         }
         .buttonStyle(PressStyle())
     }
@@ -116,8 +182,7 @@ struct SecondaryButton: View {
             .foregroundStyle(.white)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 13)
-            .background(Theme.cardHi, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).stroke(Theme.edge, lineWidth: 1))
+            .glassCard(15, interactive: true)
         }
         .buttonStyle(PressStyle())
     }
@@ -165,8 +230,7 @@ struct ToastView: View {
                 .lineLimit(3)
         }
         .padding(.horizontal, 16).padding(.vertical, 12)
-        .background(.ultraThinMaterial, in: Capsule())
-        .overlay(Capsule().stroke(Theme.edge, lineWidth: 1))
+        .glassCapsule()
         .shadow(color: .black.opacity(0.4), radius: 16, y: 6)
         .padding(.horizontal, 20)
     }

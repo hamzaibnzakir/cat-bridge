@@ -35,7 +35,7 @@ struct HomeView: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .refreshable { await model.refresh() }
-            .background(Theme.bg)
+            .background(GlassBackground())
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(isPresented: $showFind) { FindView() }
             .navigationDestination(isPresented: $showControl) { PhoneControlView() }
@@ -245,7 +245,7 @@ struct HomeView: View {
                     .lineLimit(1...4)
                     .focused($focused)
                     .padding(12)
-                    .background(Theme.bg, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .background(Color.black.opacity(0.3), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 Button {
                     let t = typed
                     guard !t.isEmpty else { return }
@@ -267,7 +267,7 @@ struct HomeView: View {
                 TextField("https://…", text: $link)
                     .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
                     .padding(12)
-                    .background(Theme.bg, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .background(Color.black.opacity(0.3), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 Button("Paste") { link = UIPasteboard.general.url?.absoluteString ?? UIPasteboard.general.string ?? link }
                     .font(.system(size: 15, weight: .semibold, design: .rounded))
             }

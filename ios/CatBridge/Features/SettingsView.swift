@@ -52,7 +52,7 @@ struct SettingsView: View {
                 } header: { Text("About") }
             }
             .scrollContentBackground(.hidden)
-            .background(Theme.bg)
+            .background(GlassBackground())
             .navigationTitle("Settings")
             .sheet(isPresented: $scanning) { ScanSheet() }
             .confirmationDialog("Unpair this iPhone?", isPresented: $confirmUnpair, titleVisibility: .visible) {
@@ -86,7 +86,7 @@ struct GuidePage<Content: View>: View {
             VStack(alignment: .leading, spacing: 14) { content }
                 .padding(16)
         }
-        .background(Theme.bg)
+        .background(GlassBackground())
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
     }

@@ -5,7 +5,7 @@ name: iPhone app
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'wip/**']
     paths: ["ios/**", ".github/workflows/ios.yml"]
   pull_request:
     paths: ["ios/**"]
@@ -36,6 +36,10 @@ jobs:
         working-directory: ios
     steps:
       - uses: actions/checkout@v5
+      - name: Use the newest Xcode (iOS 26 SDK gives the app Apple's Liquid Glass)
+        run: |
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$X" ]; then sudo xcode-select -s "$X"; fi
       - name: Toolchain
         run: echo "::notice title=Toolchain::$(xcodebuild -version | tr '\n' ' ')"
       - name: Generate Xcode project
